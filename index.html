@@ -2936,9 +2936,29 @@ async function loadClips(){
   catch(e){CLIPS.err='Recordings can’t be stored in this browser window.';}
   CLIPS.loaded=true;if(S.screen==='recs')render();
 }
+/* Save a video: phones get the share sheet ("Save Video" puts it in Photos / Gallery), computers download it.
+   Must run straight from a tap. */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function vidFile(blob,name){const type=(blob.type||'video/mp4').split(';')[0],ext=type.includes('mp4')?'mp4':type.includes('quicktime')?'mov':'webm';
+  return new File([blob],String(name||'auto-oche').replace(/\.(mp4|webm|mov)$/,'')+'.'+ext,{type});}
+function canShareVid(blob){try{return!!(navigator.canShare&&navigator.canShare({files:[vidFile(blob,'x')]}));}catch(e){return false;}}
+function downloadVid(blob,name){
+  const f=vidFile(blob,name),u=URL.createObjectURL(f);
+  if(IOS){const w=window.open(u,'_blank');if(!w)location.href=u;toast('Tap the share button on the video, then Save Video',6000);return;}
+  const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Saved to your downloads');
+}
+function saveVid(blob,name,title){
+  if(!blob)return;
+  const f=vidFile(blob,name);
+  if(canShareVid(blob)){
+    navigator.share({files:[f],title:title||'Auto Oche'}).then(()=>toast(IOS?'Saved. Find it in Photos':'Done')).catch(e=>{if(e&&e.name==='AbortError')return;downloadVid(blob,name);});
+    return;
+  }
+  downloadVid(blob,name);
+}
 function viewRecs(){
   if(!CLIPS.loaded)loadClips();
-  const share=c=>{try{return navigator.canShare&&navigator.canShare({files:[new File([c.blob],c.name,{type:c.blob.type})]});}catch(e){return false;}};
+  const share=c=>canShareVid(c.blob);
   const item=c=>`<div class="clip ${c.kind||''}"><video src="${c.url}" controls playsinline preload="metadata"></video>
       <div class="cm">${c.kind==='hl'?`<span class="hltag">${esc((c.title||'').split(' · ')[0])}</span>`:''}<b>${esc(c.kind==='hl'?(c.title||'').split(' · ').slice(1).join(' · ')||c.title:c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${c.secs?` · ${c.secs>=60?Math.floor(c.secs/60)+' min ':''}${c.secs%60} s`:''} · ${(c.size/1048576).toFixed(1)} MB</small></div>
       <div class="row"><button class="ok" data-a="cliproll" data-v="${c.id}">${share(c)?'Save to camera roll':'Save to device'}</button>${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`;
@@ -2956,7 +2976,7 @@ function cloudClipsHtml(){
     `<p class="note">${CLOUD.cloudClips.length} recording${CLOUD.cloudClips.length>1?'s':''} backed up.${rest.length?' These ones are from your other devices:':''}</p>`}
   ${rest.length?`<div class="clips">${rest.map(r=>`<div class="clip">${CLOUD.urls&&CLOUD.urls[r.id]?`<video src="${CLOUD.urls[r.id]}" controls playsinline preload="metadata"></video>`:`<button data-a="cclipload" data-v="${r.id}">Load video</button>`}
     <div class="cm"><b>${esc(r.title||'Darts')}</b><small>${new Date(+r.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${((r.size||0)/1048576).toFixed(1)} MB</small></div>
-    <div class="row"><button data-a="cclipdel" data-v="${r.id}">Delete</button></div></div>`).join('')}</div>`:''}`;
+    <div class="row">${CLOUD.blobs&&CLOUD.blobs[r.id]?`<button class="ok" data-a="cclipsave" data-v="${r.id}">${canShareVid(CLOUD.blobs[r.id])?'Save to camera roll':'Save to device'}</button>`:`<button class="ok" data-a="cclipget" data-v="${r.id}">${CLOUD.getting===String(r.id)?'Getting video…':'Save to this device'}</button>`}<button data-a="cclipdel" data-v="${r.id}">Delete</button></div></div>`).join('')}</div>`:''}`;
 }
 
 /* ---------- career stats ---------- */
@@ -3500,11 +3520,11 @@ async function trimAutoClips(){
 }
 function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `auto-oche-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
 function clipView(){
-  const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([REC.blob],clipName(),{type:REC.blob.type})]}));}catch(e){return false;}})();
+  const canShare=canShareVid(REC.blob);
   return `<div class="ov"><div class="card"><h2>Clip ready</h2><video src="${REC.url}" controls playsinline style="width:100%;border-radius:10px;background:#000"></video>
     <p class="note">${REC.saved===true?'<b style="color:var(--green)">Saved to Recordings in the app.</b> ':REC.saved===false?'Couldn’t save it in the app here, so use Save video. ':'Saving to Recordings… '}${(REC.blob.size/1048576).toFixed(1)} MB · ${REC.mime.includes('mp4')?'MP4':'WebM'} with the scoreboard and crowd. The caller's voice isn’t included.</p>
     <div class="kv"><small>Caption for social media</small><p id="clipcap" style="margin:4px 0 0">${esc(scoreLine())} 🎯</p></div>
-    <div class="row"><a class="btn go" href="${REC.url}" download="${clipName()}" style="flex:1 1 140px;display:grid;place-items:center;text-decoration:none;color:#fff">Save to device</a>${canShare?'<button data-a="clipshare">Share</button>':''}<button data-a="clipcopy">Copy caption</button><button data-a="clipclose">Done</button></div>
+    <div class="row"><button class="go" data-a="clipsave" style="flex:1 1 140px">${canShare?'Save to camera roll':'Save to device'}</button>${canShare?'<button data-a="clipshare">Share</button>':''}<button data-a="clipcopy">Copy caption</button><button data-a="clipclose">Done</button></div>
     <p class="note" id="clipmsg"></p></div></div>`;
 }
 
@@ -3884,6 +3904,12 @@ app.addEventListener('click',e=>{
     case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
     case 'fadd':friendAct('add',v);return;
     case 'fstats':S.statName=v;S.screen='stats';break;
+    case 'cclipget':{const r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(!r||CLOUD.getting)return;CLOUD.getting=v;render();
+      cloudClipUrl(r).then(u=>u?fetch(u).then(x=>x.blob()):null).then(bl=>{CLOUD.getting=null;if(!bl){toast('Couldn’t get that video. Check your internet.',5000);render();return;}
+        CLOUD.blobs=CLOUD.blobs||{};CLOUD.blobs[r.id]=bl;
+        const c={id:+r.id,name:'auto-oche-'+r.id,title:r.title||'Darts',blob:bl,size:bl.size,mime:bl.type,kind:r.kind||'man'};clipPut(c).then(()=>{CLIPS.loaded=false;}).catch(()=>{});
+        toast('Downloaded. Tap Save to camera roll',5000);render();}).catch(()=>{CLOUD.getting=null;toast('Couldn’t get that video.',5000);render();});return;}
+    case 'cclipsave':{const bl=CLOUD.blobs&&CLOUD.blobs[v],r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(bl)saveVid(bl,'auto-oche-'+v,r&&r.title);return;}
     case 'cclipload':{const r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(r)cloudClipUrl(r).then(u=>{CLOUD.urls=CLOUD.urls||{};if(u)CLOUD.urls[r.id]=u;render();});return;}
     case 'cclipdel':{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete from account?';return;}const r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(r)cloudDelClip(r);return;}
     case 'rradd':rrReadInputs();S.rrPlayers.push('Player '+(S.rrPlayers.length+1));break;
@@ -3955,14 +3981,13 @@ app.addEventListener('click',e=>{
       if(v==='solo')startMatch({names:[nm],bots:{},start:501,dbl:true,first:1,sets:0,training:'solo'});
       else{if(startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'})!==false)leg().start=randFinish();}
       break;}
+    case 'clipsave':saveVid(REC.blob,clipName(),scoreLine&&S.g?scoreLine():'Auto Oche');return;
     case 'clipdel':if(b.dataset.sure){clipDel(+v).then(loadClips);return;}b.dataset.sure=1;b.textContent='Tap again to delete';return;
     case 'cliproll':{const c=CLIPS.list.find(x=>x.id===+v);if(!c)return;
       /* phones: the share sheet has "Save video", which puts it in the camera roll / gallery */
-      let ok=false;try{const f=new File([c.blob],c.name,{type:c.blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){ok=true;navigator.share({files:[f]}).catch(()=>{});}}catch(e){}
-      if(!ok){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();toast('Saved to your downloads');}
-      return;}
+      saveVid(c.blob,c.name,c.title);return;}
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
-    case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[new File([c.blob],c.name,{type:c.blob.type})],title:'Darts',text:c.title+' 🎯'}).catch(()=>{});return;}
+    case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[vidFile(c.blob,c.name)],title:'Auto Oche',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;

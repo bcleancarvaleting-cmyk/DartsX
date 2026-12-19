@@ -56,6 +56,23 @@ button:disabled{opacity:.3}
 #app .stage video.pcam{position:absolute;inset:0}
 #app .pvb{position:absolute;top:10px;left:10px;z-index:3;padding:6px 12px;font-size:12px;background:#000a;border:1px solid #fff3}
 #app .ghost.inl{display:inline;padding:2px 8px;font-size:13px}
+
+#app .trialbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#2a2210,#16181d);border:1px solid #ffd23f44;font-size:14px}
+#app .trialbar span{flex:1;min-width:160px}#app .trialbar b{color:var(--yellow,#ffd23f)}
+#app .trialbar button{padding:7px 12px;font-size:13px;width:auto}
+#app .landing{padding:14px 14px 30px;max-width:1100px;margin:0 auto}
+#app .lhero{position:relative;overflow:hidden;border-radius:22px;padding:30px 24px;display:grid;grid-template-columns:1fr;gap:18px;align-items:center;background:linear-gradient(160deg,#0b0d12ee,#0b0d12aa 55%,#5a1020cc),var(--img,none) center/cover;border:1px solid #2a2f3a}
+#app .lhero svg{width:min(240px,60vw);justify-self:center;filter:drop-shadow(0 10px 40px #000)}
+#app .lh-in small{color:var(--yellow,#ffd23f);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700}
+#app .lh-in h1{font-size:clamp(38px,8vw,72px);line-height:.95;margin:8px 0 12px;font-style:italic;text-transform:uppercase}
+#app .lh-in p{color:#c9cfda;font-size:16px;line-height:1.5;margin:0 0 18px;max-width:520px}
+#app .lcta{display:flex;gap:10px;flex-wrap:wrap}#app .lcta button{width:auto;padding:14px 26px;font-size:17px}
+#app .ltry{margin-top:12px;width:auto;padding:11px 18px;border:1px dashed #ffd23f88;color:#ffe9a3}
+#app .lfeat{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0}
+#app .lf{padding:16px;border-radius:14px;background:#111419;border:1px solid #232833;display:grid;gap:6px}
+#app .lf b{font-size:16px;text-transform:uppercase;font-style:italic}#app .lf span{color:#9aa3b2;font-size:14px;line-height:1.45}
+#app .ljoin button{width:auto;margin-top:8px}
+@media (min-width:900px){#app .lhero{grid-template-columns:1.3fr 1fr;padding:48px}#app .lhero svg{width:320px}#app .lfeat{grid-template-columns:repeat(3,1fr)}}
 </style>
 
 <style>
@@ -878,7 +895,14 @@ function setupOpts(){
   if(c.vsBot){return{names:[(c.friends[0]||'').trim()||'You',pickBotName(c.botLv)],bots:{1:c.botLv},start:c.start,dbl:c.dbl,first:c.sets?(c.setLegs||3):c.first,sets:c.sets||0};}
   return{names:c.friends.map((n,i)=>n.trim()||'Player '+(i+1)),bots:{},start:c.start,dbl:c.dbl,first:c.sets?(c.setLegs||3):c.first,sets:c.sets||0};
 }
+const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
+const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
+const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
 function startMatch(o){
+  if(isGuest()){
+    if(trialLeft()<=0){S.screen='account';CLOUD.tab='register';CLOUD.msg='That’s your 5 free games. Register free to keep playing: your stats come with you.';return false;}
+    store.set(TRIALKEY,trialUsed()+1);
+  }
   cancelBot();
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);
   S.walk=null;if(Object.keys(S.g.bots||{}).length)startWalk(0);else if(!S.silent)setTimeout(()=>say('Game on!'),300);
@@ -1236,7 +1260,8 @@ function miniBoard(pos,list){
 const boardSvg=miniBoard(null);
 
 function homeNav(){
-  return `<div class="tabs home">${[['home','Home'],['league','League'],['stats','Dashboard'],['recs','Recordings']].map(([k,t])=>`<button class="${S.screen===k?'on':''}" data-a="nav" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const tb=isGuest()?`<div class="trialbar"><span>${trialLeft()?`Free trial: <b>${trialLeft()} of ${TRIAL_MAX}</b> games left`:'Your free games are used up'}</span><button class="go" data-a="goreg">Register free</button><button data-a="nav" data-v="account">Log in</button></div>`:'';
+  return tb+`<div class="tabs home">${[['home','Home'],['league','League'],['stats','Dashboard'],['recs','Recordings']].map(([k,t])=>`<button class="${S.screen===k?'on':''}" data-a="nav" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
 function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd</button><button data-a="caller" class="${SND.caller?'on':''}">Caller voice</button></div><p class="note" style="margin-top:8px">Bots walk on to their own tune, and a caller reads out every score.</p>
       ${SND.caller&&window.speechSynthesis?`<div class="vrow"><label for="vsel">Caller voice</label><select id="vsel">${englishVoices().map(v=>`<option value="${esc(v.name)}" ${callerVoice()&&callerVoice().name===v.name?'selected':''}>${esc(v.name.replace(/^Microsoft |\s*-\s*English.*$/g,''))}${/natural/i.test(v.name)?' ★':''}</option>`).join('')||'<option>Default voice</option>'}</select><button data-a="vtest">Test</button></div>
@@ -1274,6 +1299,30 @@ const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('15171
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div><button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${signedIn()?esc(meName()):'Log in'}</button>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
+function viewLanding(){
+  const left=trialLeft(),used=trialUsed();
+  const feat=(t,d)=>`<div class="lf"><b>${t}</b><span>${d}</span></div>`;
+  return `<div class="top"><div class="brand num"><i></i>Darts<small>Camera scoring</small></div><button data-a="nav" data-v="account" class="achip">Log in</button></div>
+  <div class="landing">
+    <section class="lhero"${timg('t-league')}>
+      <div class="lh-in"><small>Your board. Your broadcast.</small><h1 class="num">Camera scoring<br>like on TV</h1>
+      <p>Point a phone at your dartboard and every dart is scored for you. Sky-style scoreboard, a darts caller, walk-ons, bots, leagues and recordings you can share.</p>
+      <div class="lcta"><button class="go" data-a="goreg">Register free</button><button data-a="nav" data-v="account">Log in</button></div>
+      ${left?`<button class="ghost ltry" data-a="trial">${used?`Carry on your free trial · ${left} game${left>1?'s':''} left`:`Try it first · ${TRIAL_MAX} free games, no sign-up`}</button>`:'<p class="note">Your 5 free games are used. Register free to keep playing and keep your stats.</p>'}</div>
+      ${boardSvg}
+    </section>
+    <div class="lfeat">
+      ${feat('Auto scoring','The camera reads each dart and takes them off when you pull them out.')}
+      ${feat('Live checkouts','Finishes update after every dart: 100 left, hit a bull, now it says 10, D20.')}
+      ${feat('Bots and leagues','Ten bot levels with their own walk-ons, and seasons with promotion and relegation.')}
+      ${feat('Round robins','Everyone plays everyone on one board, with a live table.')}
+      ${feat('Multi-screen','Phone on the board, TV as the scoreboard, a camera on the thrower, iPads for the crowd.')}
+      ${feat('Your stats','Averages, doubles, 180s and best checkouts, saved to your account and shared with friends.')}
+    </div>
+    <div class="blk ljoin"><h3>Joining someone else’s board?</h3><p class="note">Use a phone as the board camera or player camera, or watch the score on an iPad. No account needed.</p><button data-a="nav" data-v="link">Join with a room code</button></div>
+    <p class="note credit">Photos from <a href="https://unsplash.com/s/photos/darts" target="_blank" rel="noopener">Unsplash</a>.</p>
+  </div>`;
+}
 function viewHome(){
   const me=(S.cfg.friends[0]||'').trim(),h=history(),mine=me?h.filter(x=>x.name.toLowerCase()===me.toLowerCase()):[];
   const c=mine.length?statSet(mine):null,mf=L&&!L.done?myFixture():null;
@@ -1533,7 +1582,7 @@ function cloudInit(){
     CLOUD.sb.auth.onAuthStateChange((ev,session)=>{
       const was=CLOUD.user&&CLOUD.user.id;CLOUD.user=session?session.user:null;
       if(ev==='PASSWORD_RECOVERY'){S.screen='account';CLOUD.tab='newpass';render();return;}
-      if(CLOUD.user&&CLOUD.user.id!==was)setTimeout(onSignedIn,0);
+      if(CLOUD.user&&CLOUD.user.id!==was){setTimeout(onSignedIn,0);if(S.screen==='landing'){S.screen=S.afterLogin||'home';render();}}
       if(!CLOUD.user&&was){CLOUD.profile=null;CLOUD.friends=[];CLOUD.friendEntries=[];CLOUD.cloudClips=[];render();}
     });
     LINK.ready&&LINK.ready();
@@ -1668,7 +1717,7 @@ function viewAccount(){
       <button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
     </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
   }
-  return `${topBar('Account')}${homeNav()}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+  return `${topBar('Account')}${signedIn()||S.guest?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
 
 /* ---------- recordings saved inside the app (this device) ---------- */
@@ -2425,8 +2474,10 @@ function drawDebug(){
 
 function render(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
+  if(isGuest()&&!S.guest&&!['landing','account','link','viewer','boardcam','playercam'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
   ['aemail','apass','auser','adisp','fsearch','lcode'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
   app.innerHTML=(V[S.screen]||viewGame)();
@@ -2487,8 +2538,10 @@ app.addEventListener('click',e=>{
     case 'go':startMatch();break;
     case 'nav':S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
+    case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
+    case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
-    case 'signout':CLOUD.sb&&CLOUD.sb.auth.signOut();return;
+    case 'signout':S.guest=false;S.afterLogin='home';S.screen='landing';CLOUD.sb&&CLOUD.sb.auth.signOut();break;
     case 'facc':friendAct('accept',v);return;
     case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
     case 'fadd':friendAct('add',v);return;
@@ -2562,7 +2615,7 @@ app.addEventListener('click',e=>{
     case 'gosetup':S.cfg.vsBot=v==='bot';S.screen='setup';break;
     case 'train':{const nm=(document.getElementById('tyou')?.value||S.cfg.friends[0]||'').trim()||'You';S.cfg.friends[0]=nm;
       if(v==='solo')startMatch({names:[nm],bots:{},start:501,dbl:true,first:1,sets:0,training:'solo'});
-      else{startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'});leg().start=randFinish();}
+      else{if(startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'})!==false)leg().start=randFinish();}
       break;}
     case 'clipdel':if(b.dataset.sure){clipDel(+v).then(loadClips);return;}b.dataset.sure=1;b.textContent='Tap again to delete';return;
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
@@ -2636,7 +2689,7 @@ function start(data){
   if(S.screen==='setup')S.screen='home';
   Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
   if(['viewer','boardcam','playercam','link'].includes(S.screen))S.screen='home';
-  Object.assign(S,{rrNew:false,linkPick:null,view:null,remoteWalk:false});
+  Object.assign(S,{rrNew:false,linkPick:null,view:null,remoteWalk:false,guest:false});
   if(S.mode==='cam'&&S.screen==='game')startCamera();
   render();
   cloudLoad();

@@ -85,6 +85,17 @@ button:disabled{opacity:.3}
 #app .gsteps li{counter-increment:g;display:grid;grid-template-columns:34px 1fr;gap:2px 10px}
 #app .gsteps li::before{content:counter(g);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--yellow,#ffd23f);color:#111;font-weight:900;display:grid;place-items:center}
 #app .gsteps b{font-size:15px}#app .gsteps span{color:#9aa3b2;font-size:14px;line-height:1.45}
+
+#app .lprice{margin:14px 0 0;color:#ffe9a3;font-size:15px}
+#app .acards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+#app .acard{padding:14px;border-radius:14px;background:#111419;border:1px solid #232833;display:grid;gap:2px}
+#app .acard b{font-size:30px;color:var(--yellow,#ffd23f)}#app .acard span{font-weight:700}#app .acard small{color:#8b93a3;font-size:12px}
+#app .atable{display:grid;gap:0;margin-top:10px}
+#app .arow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid #20242c}
+#app .au{display:grid;gap:2px}#app .au small{color:#8b93a3;font-size:12px}#app .anote{color:#ffe9a3!important}
+#app .ap{align-self:start}#app .aa{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}#app .aa button{padding:6px 10px;font-size:12px;width:auto}
+#app .pl{font-size:12px;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid}
+#app .pl.trial{color:#7cc4ff;border-color:#7cc4ff55}#app .pl.life{color:#2fd27a;border-color:#2fd27a55}#app .pl.paid{color:#ffd23f;border-color:#ffd23f55}#app .pl.ended{color:#ff8a9a;border-color:#ff8a9a55}
 </style>
 
 <style>
@@ -991,11 +1002,13 @@ function setupOpts(){
 const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
 const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
 const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
+const PAY_ON=false;   /* switch on once Stripe is connected: then an ended free month asks for £3.99/month */
+const PRICE='£3.99';
+const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return null;return Math.max(0,Math.ceil((new Date(s.trial_ends_at)-Date.now())/864e5));};
+const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
-  if(isGuest()){
-    if(trialLeft()<=0){S.screen='account';CLOUD.tab='register';CLOUD.msg='That’s your 5 free games. Register free to keep playing: your stats come with you.';return false;}
-    store.set(TRIALKEY,trialUsed()+1);
-  }
+  if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play: your first month is free, no card needed.';return false;}
+  if(PAY_ON&&planExpired()){S.screen='plan';return false;}
   cancelBot();
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);
   S.walk=null;if(Object.keys(S.g.bots||{}).length)startWalk(0);else if(!S.silent)setTimeout(()=>say('Game on!'),300);
@@ -1415,7 +1428,9 @@ function miniBoard(pos,list){
 const boardSvg=miniBoard(null);
 
 function homeNav(){
-  const tb=isGuest()?`<div class="trialbar"><span>${trialLeft()?`Free trial: <b>${trialLeft()} of ${TRIAL_MAX}</b> games left`:'Your free games are used up'}</span><button class="go" data-a="goreg">Register free</button><button data-a="nav" data-v="account">Log in</button></div>`:'';
+  const dl=planDaysLeft();
+  const tb=CLOUD.sub&&planExpired()?`<div class="trialbar"><span>Your free month has ended. ${PAY_ON?`Keep playing for <b>${PRICE} a month</b>.`:'Subscriptions open soon: keep playing for now.'}</span>${PAY_ON?'<button class="go" data-a="nav" data-v="plan">Subscribe</button>':''}</div>`
+    :dl!=null&&dl<=7?`<div class="trialbar"><span>Free month: <b>${dl} day${dl===1?'':'s'} left</b>, then ${PRICE} a month</span>${PAY_ON?'<button class="go" data-a="nav" data-v="plan">Subscribe</button>':''}</div>`:'';
   return tb+`<div class="tabs home">${[['home','Home'],['league','League'],['stats','Dashboard'],['recs','Recordings']].map(([k,t])=>`<button class="${S.screen===k?'on':''}" data-a="nav" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
 function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd</button><button data-a="caller" class="${SND.caller?'on':''}">Caller voice</button></div><p class="note" style="margin-top:8px">Bots walk on to their own tune, and a caller reads out every score.</p>
@@ -1455,15 +1470,14 @@ const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('15171
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div><button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${signedIn()?esc(meName()):'Log in'}</button>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
 function viewLanding(){
-  const left=trialLeft(),used=trialUsed();
   const feat=(t,d)=>`<div class="lf"><b>${t}</b><span>${d}</span></div>`;
   return `<div class="top"><div class="brand num"><i></i>Darts<small>Camera scoring</small></div><button data-a="nav" data-v="account" class="achip">Log in</button></div>
   <div class="landing">
     <section class="lhero"${timg('t-league')}>
       <div class="lh-in"><small>Your board. Your broadcast.</small><h1 class="num">Camera scoring<br>like on TV</h1>
       <p>Point a phone at your dartboard and every dart is scored for you. Sky-style scoreboard, a darts caller, walk-ons, bots, leagues and recordings you can share.</p>
-      <div class="lcta"><button class="go" data-a="goreg">Register free</button><button data-a="nav" data-v="account">Log in</button></div>
-      ${left?`<button class="ghost ltry" data-a="trial">${used?`Carry on your free trial · ${left} game${left>1?'s':''} left`:`Try it first · ${TRIAL_MAX} free games, no sign-up`}</button>`:'<p class="note">Your 5 free games are used. Register free to keep playing and keep your stats.</p>'}</div>
+      <div class="lcta"><button class="go" data-a="goreg">Start your free month</button><button data-a="nav" data-v="account">Log in</button></div>
+      <p class="lprice"><b>First month free</b>, then ${PRICE} a month. No card needed to start.</p></div>
       ${boardSvg}
     </section>
     <div class="lfeat">
@@ -1488,7 +1502,7 @@ function viewHome(){
       ${tile('nav','solo','t-solo','Play solo','League, bots and training')}
       ${tile('nav','friend','t-friend','Play a friend','Side by side at the board, or online')}
       ${tile('nav','stats','t-dash','Dashboard','Averages, doubles, records',c&&c.avg?c.avg.toFixed(1):'')}
-      ${signedIn()?'':tile('nav','account','t-set','Log in or register','Save your stats, league and recordings, and add friends')}
+      ${CLOUD.isAdmin?tile('nav','admin','t-set','Admin','Users, installs, activity and plans'):''}
       ${tile('nav','recs','t-recs','Recordings','Your saved clips, ready to share','')}
       ${tile('nav','rr','t-solo','Round robin',RR&&!RR.done?esc(RR.name)+' · match '+(rrNext()+1)+' of '+RR.fixtures.length:'Everyone plays everyone, with a live table')}
       ${tile('nav','link','t-recs','Link devices',LINK.role==='host'?'Room '+LINK.code+' is open':'Board camera phone, player camera, iPad viewers')}
@@ -1723,6 +1737,66 @@ function viewPlayerCam(){
 }
 
 
+
+/* ---------- admin: users, activity, installs, plans ---------- */
+const ADM={ov:null,users:[],q:'',busy:false,err:''};
+async function admLoad(){
+  ADM.busy=true;ADM.err='';render();
+  try{
+    const[a,b]=await Promise.all([CLOUD.sb.rpc('admin_overview'),CLOUD.sb.rpc('admin_users')]);
+    if(a.error||b.error)throw(a.error||b.error);
+    ADM.ov=a.data;ADM.users=b.data||[];
+  }catch(e){ADM.err='Couldn’t load the admin data: '+(e.message||e);}
+  ADM.busy=false;render();
+}
+async function admSet(uid,status,days,note){
+  try{const r=await CLOUD.sb.rpc('admin_set_plan',{target:uid,new_status:status,add_days:days||0,new_note:note||null});if(r.error)throw r.error;toast('Plan updated');}
+  catch(e){toast('Couldn’t update: '+(e.message||e),5000);}
+  admLoad();
+}
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}):'–';
+const ago=d=>{if(!d)return 'never';const m=(Date.now()-new Date(d))/6e4;return m<2?'just now':m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
+function planCell(u){
+  if(u.status==='lifetime')return '<span class="pl life">Free for life</span>';
+  if(u.status==='active')return '<span class="pl paid">Paying</span>';
+  if(u.status==='trialing'){const d=Math.ceil((new Date(u.trial_ends_at)-Date.now())/864e5);return d>0?`<span class="pl trial">Free month · ${d} day${d===1?'':'s'} left</span>`:'<span class="pl ended">Free month ended</span>';}
+  return '<span class="pl ended">Ended</span>';
+}
+function viewAdmin(){
+  if(!ADM.ov&&!ADM.busy&&!ADM.err)setTimeout(admLoad,0);
+  const o=ADM.ov||{},card=(n,t,sub)=>`<div class="acard"><b class="num">${n==null?'–':n}</b><span>${t}</span>${sub?`<small>${sub}</small>`:''}</div>`;
+  const q=ADM.q.toLowerCase(),list=ADM.users.filter(u=>!q||[u.email,u.username,u.display_name].some(x=>(x||'').toLowerCase().includes(q)));
+  return `${topBar('Admin')}${homeNav()}<div class="setup home2 dash">
+    ${ADM.err?`<div class="amsg">${esc(ADM.err)}</div>`:''}
+    <div class="acards">
+      ${card(o.users,'Registered users',o.new_7d!=null?`${o.new_7d} new this week`:'')}
+      ${card(o.active_1d,'Active today',o.active_7d!=null?`${o.active_7d} this week · ${o.active_30d} this month`:'')}
+      ${card(o.installs,'App installs',o.devices!=null?`${o.devices} devices opened it`:'')}
+      ${card(o.opens_7d,'App opens this week')}
+      ${card(o.trialing,'On free month',o.trial_ended!=null?`${o.trial_ended} ended`:'')}
+      ${card(o.paying,'Paying',PAY_ON?'':'Payments not switched on yet')}
+      ${card(o.lifetime,'Free for life')}
+    </div>
+    <div class="blk"><h3>Users</h3>
+      <div class="prow"><input id="admq" placeholder="Search name, username or email" value="${esc(ADM.q)}" aria-label="Search users"><button data-a="admreload">${ADM.busy?'Loading…':'Refresh'}</button></div>
+      <div class="atable">${list.map(u=>`<div class="arow">
+        <div class="au"><b>${esc(u.display_name||'–')}</b><small>@${esc(u.username||'?')} · ${esc(u.email||'')}</small><small>Joined ${fmtD(u.joined)} · seen ${ago(u.last_seen)} · ${u.games} game${u.games==1?'':'s'}</small>${u.note?`<small class="anote">${esc(u.note)}</small>`:''}</div>
+        <div class="ap">${planCell(u)}</div>
+        <div class="aa">${u.status==='lifetime'?`<button data-a="admplan" data-v="${u.user_id}|trialing|0">Remove free for life</button>`:`<button class="ok" data-a="admplan" data-v="${u.user_id}|lifetime|0">Free for life</button><button data-a="admplan" data-v="${u.user_id}|trialing|30">+30 days</button><button data-a="admplan" data-v="${u.user_id}|trialing|7">+7 days</button>`}</div>
+      </div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users found.'}</p>`}</div>
+    </div>
+    <p class="note">Installs count devices that added the app to their home screen or desktop. Active means the app was opened while logged in.</p>
+  </div>`;
+}
+function viewPlan(){
+  const dl=planDaysLeft(),s=CLOUD.sub||{};
+  return `${topBar('Your plan')}${homeNav()}<div class="setup home2">
+    <div class="welcome"><div><small>${s.status==='lifetime'?'Free for life':s.status==='active'?'Subscribed':dl?'Free month':'Free month ended'}</small><h2>${s.status==='lifetime'?'On the house':s.status==='active'?'Thanks for subscribing':dl?dl+' day'+(dl===1?'':'s')+' left':PRICE+' a month'}</h2>
+      <p>Everything in the app: camera scoring, bots, leagues, round robins, linked screens, recordings and stats.</p></div>${boardSvg}</div>
+    ${s.status==='lifetime'||s.status==='active'?'':`<div class="blk"><h3>${PRICE} a month</h3><p class="note">Cancel any time.</p><div class="row" style="margin-top:8px"><button class="go" disabled>Subscriptions open soon</button></div></div>`}
+  </div>`;
+}
+
 /* ---------- phone camera setup guide ---------- */
 const GUIDE_SVG=`<svg viewBox="0 0 360 230" class="gsvg" role="img" aria-label="Seen from above: the board on the wall, the phone about a metre away and 45 degrees to one side, the thrower at the oche">
   <rect x="0" y="0" width="360" height="14" fill="#2a2f3a"/><text x="180" y="11" fill="#9aa3b2" font-size="9" text-anchor="middle" font-family="system-ui">WALL</text>
@@ -1818,9 +1892,10 @@ function cloudInit(){
       const was=CLOUD.user&&CLOUD.user.id;CLOUD.user=session?session.user:null;
       if(ev==='PASSWORD_RECOVERY'){S.screen='account';CLOUD.tab='newpass';render();return;}
       if(CLOUD.user&&CLOUD.user.id!==was){setTimeout(onSignedIn,0);if(S.screen==='landing'){S.screen=S.afterLogin||'home';render();}}
-      if(!CLOUD.user&&was){CLOUD.profile=null;CLOUD.friends=[];CLOUD.friendEntries=[];CLOUD.cloudClips=[];render();}
+      if(!CLOUD.user&&was){CLOUD.sub=null;CLOUD.isAdmin=false;CLOUD.profile=null;CLOUD.friends=[];CLOUD.friendEntries=[];CLOUD.cloudClips=[];render();}
     });
     LINK.ready&&LINK.ready();
+    setTimeout(()=>{appEvent('open');if(standalone()&&!store.get('darts-install-logged')){store.set('darts-install-logged',1);appEvent('install');}},1500);
   }catch(e){CLOUD.online=false;}
 }
 const signedIn=()=>!!(CLOUD.sb&&CLOUD.user&&CLOUD.profile);
@@ -1836,10 +1911,28 @@ async function onSignedIn(){
     const h=localHist();h.forEach(x=>{if(x.name.toLowerCase()===old.toLowerCase())x.name=CLOUD.profile.display_name;});store.set(HKEY,h);
     if(L&&L.you&&L.you.toLowerCase()===old.toLowerCase()){L.you=CLOUD.profile.display_name;L.players[0].name=L.you;saveL();}
   }
-  await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends()]);
+  await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends(),cloudLoadPlan()]);
+  try{await sb.rpc('touch_seen');}catch(e){}
+  appEvent('open',true);
   cloudPushAll();cloudLoadClips();
   if(S.screen==='account'&&CLOUD.tab!=='newpass')S.screen='home';
   CLOUD.msg='';render();
+}
+async function cloudLoadPlan(){
+  try{
+    const uid=CLOUD.user.id;
+    const[a,b]=await Promise.all([CLOUD.sb.from('subscriptions').select('status,trial_ends_at,current_period_end').eq('user_id',uid).maybeSingle(),CLOUD.sb.from('admins').select('user_id').eq('user_id',uid).maybeSingle()]);
+    CLOUD.sub=a.data||{status:'trialing',trial_ends_at:new Date(Date.now()+30*864e5).toISOString()};CLOUD.isAdmin=!!b.data;
+  }catch(e){}
+}
+/* opens and installs, counted per device, for the admin page */
+const DEVKEY='darts-device-id';
+function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const SENT={};
+async function appEvent(kind,again){
+  if(!CLOUD.sb||(SENT[kind]&&!again))return;SENT[kind]=1;
+  try{await CLOUD.sb.from('app_events').insert({device_id:deviceId(),user_id:CLOUD.user?CLOUD.user.id:null,kind,standalone:standalone()});}catch(e){}
 }
 async function cloudPullHistory(){
   try{const{data}=await CLOUD.sb.from('match_entries').select('id,data,updated_at').eq('user_id',CLOUD.user.id).limit(2000);
@@ -1905,7 +1998,10 @@ async function doAuth(kind){
       if(!/^[A-Za-z0-9_]{3,20}$/.test(u))throw new Error('Username: 3–20 letters, numbers or _');
       const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d},emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
-      if(!data.session){CLOUD.tab='login';CLOUD.msg='Nearly there: check your email and tap the link to confirm, then log in.';}
+      if(!data.session){
+        const r2=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});
+        if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. Check your email (and junk folder) for a confirmation link, then log in.';}
+      }
     }else if(kind==='reset'){const{error}=await CLOUD.sb.auth.resetPasswordForEmail(v('aemail'),{redirectTo:location.origin+location.pathname});if(error)throw error;CLOUD.msg='If that email has an account, a reset link is on its way.';}
     else if(kind==='newpass'){const{error}=await CLOUD.sb.auth.updateUser({password:document.getElementById('apass').value});if(error)throw error;CLOUD.tab='login';CLOUD.msg='Password changed.';S.screen='home';}
   }catch(e){CLOUD.msg=(e&&e.message)||'Something went wrong.';}
@@ -1938,6 +2034,7 @@ function viewAccount(){
       <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>
       ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
     </div>
+    <div class="blk"><h3>Your plan</h3><p class="note">${(()=>{const s=CLOUD.sub||{},d=planDaysLeft();return s.status==='lifetime'?'Free for life.':s.status==='active'?'Subscribed, '+PRICE+' a month.':d?`Free month: ${d} day${d===1?'':'s'} left, then ${PRICE} a month.`:'Your free month has ended.';})()}</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="plan">See plan</button></div></div>
     <div class="row"><button data-a="signout">Log out</button></div>`;
   }else if(CLOUD.tab==='newpass'){
     body=`<div class="blk"><h3>Choose a new password</h3><div class="prow"><input id="apass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"></div><button class="go" data-a="auth" data-v="newpass">Save password</button></div>`;
@@ -1952,7 +2049,7 @@ function viewAccount(){
       <button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
     </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
   }
-  return `${topBar('Account')}${signedIn()||S.guest?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+  return `${topBar('Account')}${signedIn()?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
 
 /* ---------- small messages and an error log (sent with Export test data) ---------- */
@@ -2726,12 +2823,13 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={admin:viewAdmin,plan:viewPlan,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
-  if(isGuest()&&!S.guest&&!['landing','account','link','viewer','boardcam','playercam'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
-  ['aemail','apass','auser','adisp','fsearch','lcode'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
+  ['aemail','apass','auser','adisp','fsearch','lcode','admq'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
   app.innerHTML=(V[S.screen]||viewGame)();
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
@@ -2752,6 +2850,7 @@ function renderInner(){
 app.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.i!=null&&t.tagName==='INPUT'){S.cfg.friends[+t.dataset.i]=t.value;save();}
+  if(t.id==='admq'){ADM.q=t.value;clearTimeout(S._aqT);S._aqT=setTimeout(render,250);}
   if(t.id==='fsearch'){clearTimeout(S._fsT);const q=t.value;S._fsT=setTimeout(()=>friendSearch(q),350);}
   if(t.id==='rrname')S.rrName=t.value;
   if(t.dataset.rrp!=null&&S.rrPlayers)S.rrPlayers[+t.dataset.rrp]=t.value;
@@ -2790,6 +2889,8 @@ app.addEventListener('click',e=>{
     case 'go':startMatch();break;
     case 'nav':S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
+    case 'admreload':admLoad();return;
+    case 'admplan':{const[u,st,d]=v.split('|');if(st==='lifetime'){const n=prompt('Note (optional), e.g. “Friend”','Friend');admSet(u,st,0,n||null);}else admSet(u,st,+d);return;}
     case 'recover':S.menu=false;S.calib=false;S.debug=false;S.fix=null;S.walk=null;S.clip=false;S.screen=LINK.role&&LINK.role!=='host'?S.screen:'home';break;
     case 'recoverx':location.reload();return;
     case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
@@ -2918,7 +3019,7 @@ document.addEventListener('keydown',e=>{
 /* installable app */
 const INSTALL={ev:null};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e;if(S&&S.screen==='setup')render();});
-addEventListener('appinstalled',()=>{INSTALL.ev=null;if(S)render();});
+addEventListener('appinstalled',()=>{INSTALL.ev=null;store.set('darts-install-logged',1);appEvent('install');if(S)render();});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 let wasWide=null;
 window.addEventListener('resize',()=>{const w=isWide();if(S&&S.screen==='game'&&wasWide!==null&&w!==wasWide)render();wasWide=w;});

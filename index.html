@@ -789,6 +789,11 @@ body.pol #app .rail-brand .blogo{height:auto!important;width:100%!important;max-
 body.pol #app :is(.hello h2,.phead h2,.lh-in h1,.welcome h2){background:none!important;color:#F4F6F8!important;-webkit-text-fill-color:#F4F6F8;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 body.pol #app .rail button span .protag.mini,body.pol #app .protag.mini{padding:1px 6px;font-size:9.5px;margin-left:6px}
 body.pol #app .rail button>span{display:flex;align-items:center}
+
+/* match screen top bar: logo sized to fit */
+#app .top .brand{min-width:0;overflow:hidden}
+#app .top .brand .blogo{height:auto!important;width:min(30vw,190px)!important;max-width:none}
+@media(max-width:600px){#app .top .brand small{display:none}#app .top{gap:6px}#app .top>button{padding:0 10px;font-size:14px}}
 </style>
 </head>
 <body>

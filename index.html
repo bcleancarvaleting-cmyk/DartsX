@@ -731,6 +731,64 @@ body.pol #app .pavatar.ph{display:grid;place-items:center;background:linear-grad
 body.pol #app label.btn.sm{min-height:34px;padding:0 12px;font:600 13px var(--fu);border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:inline-flex;align-items:center;cursor:pointer}
 body.pol #app img.avatar{object-fit:cover}
 @media(max-width:520px){body.pol #app .phead{flex-direction:column;text-align:center}body.pol #app .phead .row{justify-content:center}}
+
+/* ===== Auto Oche brand palette: logo black, chrome, red and green ===== */
+body.pol{--bg:#07090C;--panel:#0E1217;--panel2:#151A21;--line:#232A33;--ink:#F1F3F6;--dim:#8E97A4;--red:#E5161F;--green:#1FBF55;--chrome:linear-gradient(180deg,#FFFFFF 0%,#C9CED6 45%,#8C939D 55%,#E9ECF0 100%);background:#07090C}
+body.pol #app{background:#07090C}
+body.pol #app .appbar{background:rgba(7,9,12,.92)}
+body .blogo{width:auto!important;height:26px!important;border-radius:3px!important;object-fit:contain!important}
+body.pol #app .appbar .brand{background:none!important;color:inherit;-webkit-text-fill-color:initial}
+body.pol #app .appbar .brand small{-webkit-text-fill-color:var(--dim);color:var(--dim)}
+body.pol #app .rail{background:#050608}
+body.pol #app .rail-brand{background:none!important;-webkit-text-fill-color:initial;padding:6px 6px 22px}
+body.pol #app .rail-brand .blogo{height:24px!important}
+@media(min-width:1000px){body.pol #app .appbar .brand{display:none}}
+.top .brand .blogo{height:22px!important}
+/* headings and big numbers in chrome */
+body.pol #app :is(.hello h2,.phead h2,h2.sec,.lsec,.lh-in h1,.welcome h2,.kpi b,.price b){background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.pol #app .kpi b.num{filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+/* buttons */
+body.pol #app .go{background:linear-gradient(180deg,#FF2B33 0%,#E5161F 55%,#B70E15 100%)!important;box-shadow:0 0 0 1px rgba(255,80,85,.35) inset,0 8px 26px rgba(229,22,31,.38)!important}
+body.pol #app .go:hover{filter:brightness(1.08)}
+body.pol #app button:not(.tile):not(.lrow):not(.link):not(.go):not(.ok):not(.iconbtn){border-color:rgba(205,212,222,.18)!important}
+body.pol #app button.ok{background:linear-gradient(180deg,#2BD465,#1FBF55 55%,#159843)!important;border-color:transparent!important;box-shadow:0 6px 18px rgba(31,191,85,.28)}
+body.pol #app .seg button.on,body.pol #app .filters button.on{background:var(--chrome)!important;color:#0A0C10!important;border-color:transparent!important}
+body.pol #app .filters button.on span{background:rgba(0,0,0,.12);color:#0A0C10}
+/* cards */
+body.pol #app .blk,body.pol #app .kpi,body.pol #app .plancard,body.pol #app .lrow,body.pol #app .clip{border-color:#20262E}
+body.pol #app .kpi{background:linear-gradient(180deg,#12171D,#0D1116)}
+body.pol #app .lrow>.ic:first-child{background:linear-gradient(135deg,rgba(229,22,31,.22),rgba(31,191,85,.18));stroke:#fff}
+body.pol #app .rres.w{color:#5EE38E;background:rgba(31,191,85,.14)}
+body.pol #app .plancard.pro{background:linear-gradient(160deg,rgba(229,22,31,.16),#0E1217 45%,rgba(31,191,85,.12));border-color:rgba(205,212,222,.28)}
+body.pol #app .plancard.cur{box-shadow:0 0 0 2px #C9CED6 inset}
+body.pol #app .curtag{background:var(--chrome);color:#0A0C10}
+body.pol #app .protag{background:linear-gradient(90deg,#E5161F,#1FBF55);color:#fff;font:700 10.5px var(--fu);padding:2px 7px;border-radius:999px;margin-left:8px;white-space:nowrap;vertical-align:middle;letter-spacing:.01em}
+body.pol #app .rail .protag{font-size:9.5px;padding:1px 6px}
+body.pol #app .tile .protag{font-size:11px}
+/* landing */
+body.pol #app .lbanner{border:0;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+body.pol #app .lhero{background:radial-gradient(60% 90% at 0% 100%,rgba(229,22,31,.22),transparent 60%),radial-gradient(60% 90% at 100% 0%,rgba(31,191,85,.18),transparent 60%),#0A0D11!important;border:1px solid #1E242C;grid-template-columns:1fr!important}
+body.pol #app .lh-in small{color:#FF5A60}
+body.pol #app .lprice{display:inline-block;margin-top:16px;padding:8px 14px;border-radius:999px;background:rgba(31,191,85,.12);border:1px solid rgba(31,191,85,.35);color:#9EF0BA;font-weight:600}
+body.pol #app .lsec{font:800 clamp(26px,4vw,36px) var(--fu);font-stretch:78%;margin:28px 2px 14px}
+body.pol #app .lfeat{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px}
+@media(min-width:900px){body.pol #app .lfeat{grid-template-columns:repeat(4,1fr)}}
+body.pol #app .lf{position:relative;overflow:hidden;gap:8px;padding:20px 18px;background:linear-gradient(180deg,#11161C,#0B0E12);border:1px solid #1E242C}
+body.pol #app .lf::before{content:"";position:absolute;inset:0 0 auto 0;height:2px}
+body.pol #app .lf.r::before{background:linear-gradient(90deg,#E5161F,transparent)}
+body.pol #app .lf.g::before{background:linear-gradient(90deg,#1FBF55,transparent)}
+body.pol #app .lf::after{content:"";position:absolute;width:160px;height:160px;right:-60px;top:-60px;border-radius:50%;filter:blur(30px);opacity:.35;pointer-events:none}
+body.pol #app .lf.r::after{background:#E5161F}body.pol #app .lf.g::after{background:#1FBF55}
+body.pol #app .lfi{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(205,212,222,.18)}
+body.pol #app .lf.r .lfi .ic{stroke:#FF4D54}body.pol #app .lf.g .lfi .ic{stroke:#3DDB76}
+body.pol #app .lf b{font:700 17px var(--fu);color:var(--ink)}
+body.pol #app .lf>span:last-child{color:#A3ACB8;font-size:14px;line-height:1.5}
+body.pol #app .ljoin{background:linear-gradient(120deg,rgba(229,22,31,.10),#0E1217 40%,rgba(31,191,85,.10))}
+
+body.pol #app .rail-brand .blogo{height:auto!important;width:100%!important;max-width:200px}
+body.pol #app :is(.hello h2,.phead h2,.lh-in h1,.welcome h2){background:none!important;color:#F4F6F8!important;-webkit-text-fill-color:#F4F6F8;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+body.pol #app .rail button span .protag.mini,body.pol #app .protag.mini{padding:1px 6px;font-size:9.5px;margin-left:6px}
+body.pol #app .rail button>span{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -1724,8 +1782,8 @@ function homeNav(){
   SHELL=true;const g=NAVGROUP[S.screen]||'';
   const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Clips'],['account','me','Profile']];
   const grp=k=>k==='recs'?'recs':k==='account'?'me':k;
-  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Recordings'],null,['league','league','League'],['rr','rr','Round robin'],['link','link','Link devices'],['guide','guide','Phone camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
-  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="ao-64.png" alt="">Auto Oche</div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
+  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Recordings'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],['guide','guide','Phone camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
+  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="ao-strip.png" alt="Auto Oche"></div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
   <nav class="tabbar" aria-label="Main">${tabs.map(([k,i,t])=>`<button class="${g===grp(k)?'on':''}" data-a="nav" data-v="${k}" aria-current="${g===grp(k)?'page':'false'}">${ico(i)}<span>${t}</span></button>`).join('')}</nav>`;
   return nav+tb;
 }
@@ -1734,7 +1792,7 @@ function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><b
 function viewSetup(){
   const c=S.cfg,bot=c.vsBot;
   const list=bot?[c.friends[0]]:c.friends;
-  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
     <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
@@ -1779,7 +1837,8 @@ const IC={
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
 };
-const proTag=()=>proOK()?'':'<span class="protag">Pro</span>';
+const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="${BETA?'Pro feature, free during beta':'Pro feature'}">Pro</span>`;
+const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">${BETA?'Pro · free in beta':'Pro'}</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const NAVGROUP={profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
@@ -1790,10 +1849,10 @@ const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=90
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function viewLanding(){
-  const feat=(t,d)=>`<div class="lf"><b>${t}</b><span>${d}</span></div>`;
-  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche</div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  const feat=(i,t,d,pro,c)=>`<div class="lf ${c}"><span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <img class="lbanner" src="ao-banner.jpg" alt="Auto Oche">
     <section class="lhero"${timg('t-league')}>
@@ -1801,15 +1860,17 @@ function viewLanding(){
       <p>Point a phone at your dartboard and every dart is scored for you. Sky-style scoreboard, a darts caller, walk-ons, bots, leagues and recordings you can share.</p>
       <div class="lcta"><button class="go" data-a="goreg">Create free account</button><button data-a="nav" data-v="account">Log in</button></div>
       <p class="lprice">${BETA?'Everything is free while we’re in beta. No card needed.':`Free to play the basics. Pro unlocks everything for ${PRICE} a month.`}</p></div>
-      ${boardSvg}
     </section>
+    <h2 class="lsec">Everything at your oche</h2>
     <div class="lfeat">
-      ${feat('Auto scoring','The camera reads each dart and takes them off when you pull them out.')}
-      ${feat('Live checkouts','Finishes update after every dart: 100 left, hit a bull, now it says 10, D20.')}
-      ${feat('Bots and leagues','Ten bot levels with their own walk-ons, and seasons with promotion and relegation.')}
-      ${feat('Round robins','Everyone plays everyone on one board, with a live table.')}
-      ${feat('Multi-screen','Phone on the board, TV as the scoreboard, a camera on the thrower, iPads for the crowd.')}
-      ${feat('Your stats','Averages, doubles, 180s and best checkouts, saved to your account and shared with friends.')}
+      ${feat('target','Camera auto-scoring','Point a phone at the board and every dart is scored. Pull the darts out and the visit counts.',0,'r')}
+      ${feat('play','Live checkouts','Fewest darts, finishing on D20 wherever possible, updated after every dart.',0,'g')}
+      ${feat('bot','Bots and friends','Ten bot levels with their own walk-on music, or up to four friends at one board.',0,'r')}
+      ${feat('league','Leagues and round robins','Seasons with promotion and relegation, and round robins with a live table.',1,'g')}
+      ${feat('link','TV broadcast mode','Phone on the board, TV as a Sky-style scoreboard, a camera on the thrower and iPads for the crowd.',1,'r')}
+      ${feat('clips','Highlights, cut for you','Every match recorded. 180s, ton-plus finishes and nine-darters cut into clips for your camera roll.',1,'g')}
+      ${feat('stats','Stats and profile','Averages, 180s, checkout rate and best legs on a profile your mates can see.',0,'r')}
+      ${feat('users','Free to start','The basics are free for good. Pro unlocks everything, and it’s all free while we’re in beta.',0,'g')}
     </div>
     <div class="blk ljoin"><h3>Joining someone else’s board?</h3><p class="note">Use a phone as the board camera or player camera, or watch the score on an iPad. No account needed.</p><button data-a="nav" data-v="link">Join with a room code</button></div>
     <p class="note credit">Photos from <a href="https://unsplash.com/s/photos/darts" target="_blank" rel="noopener">Unsplash</a>.</p>
@@ -1858,7 +1919,7 @@ function viewPlay(){
       ${row('train','checkout','play','Checkout practice'+proTag(),'Ten random finishes, nine darts at each')}
     </div></section>
     <section class="blk"><h3>Cameras and screens</h3><div class="lrows">
-      ${row('nav','link','link','Link devices','Phone on the board, TV as the scoreboard, iPads to watch')}
+      ${row('nav','link','link','Link devices'+proTag(),'Phone on the board, TV as the scoreboard, iPads to watch')}
       ${row('nav','guide','guide','Phone camera setup','Where to put the phone, in five minutes')}
     </div></section>
   </div>`;
@@ -2065,7 +2126,7 @@ function viewLink(){
   return `${topBar('Link devices')}${homeNav()}<div class="setup home2">${body}</div>`;
 }
 function viewViewer(){
-  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
+  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
   if(!S.g||!S.legs||!S.legs.length)return `${top}<div class="setup"><div class="blk"><p class="note">${esc(LINK.status||'Connected')}. Waiting for a match to start on the main screen…</p></div></div>`;
   const p=curP(),mw=matchWinner();
   const turn=`<div class="turn" style="color:${PCOL[p]}">${mw>=0?esc(S.g.names[mw])+' wins!':esc(S.g.names[p])+'’s turn to throw!'}</div>`;
@@ -2075,7 +2136,7 @@ function viewViewer(){
 function viewBoardCam(){
   const live=CV.src&&CV.src.kind==='live';
   const who=S.g&&S.legs&&S.legs.length?(leg().winner!=null?'Leg over':isBot(curP())?S.g.names[curP()]+' (bot) is throwing':S.g.names[curP()]+' to throw'):'Waiting for a match on the main screen';
-  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px">${camView(false)}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${esc(who)}</b></div>
     ${live&&CV.cams&&CV.cams.length>1?`<label class="camsel">Camera <select id="camsel">${CV.cams.map((d,i)=>`<option value="${esc(d.deviceId)}" ${d.deviceId===CV.camId?'selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('')}</select></label>`:''}
@@ -2083,7 +2144,7 @@ function viewBoardCam(){
     <p class="note" style="margin:0 12px">${esc(LINK.status)}. Darts this phone sees are scored on the main screen. Keep it on charge with the screen on.</p></div>${overlay()}`;
 }
 function viewPlayerCam(){
-  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px"><div id="pslot" class="camwrap" style="aspect-ratio:16/9"></div>
     <div class="stat ${LINK.pc&&LINK.pc.connectionState==='connected'?'':'move'}"><i></i><span>${esc(LINK.status||'Starting camera…')}</span></div>
     <div class="cbtns" style="grid-template-columns:1fr 1fr"><button data-a="pflip">Switch camera</button><button data-a="pretry">Reconnect</button></div>
@@ -2670,7 +2731,7 @@ function viewStats(){
       <div class="blk"><h3>Recent matches</h3><table><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Avg</th></tr></thead><tbody>${cur.slice(-10).reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${esc(x.opp)}${x.league?' <small class="lg2">league</small>':''}</td><td class="${x.won?'hl':''}">${x.won?'W':'L'} ${x.lf}–${x.la}</td><td>${c.avgOf(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
     }
   }
-  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${body}</div>`;
 }
 function drawAvgChart(){
   const box=document.getElementById('avgc');if(!box||!DASH)return;
@@ -2764,7 +2825,7 @@ function viewLeague(){
     ${last?`<div class="blk"><h3>Round ${L.round} results</h3>${last.map(f=>`<div class="fx ${f.a===0||f.b===0?'me':''}"><span>${esc(L.players[f.a].name===L.you&&f.a===0?L.you:L.players[f.a].name)}</span><b class="num">${f.res[0]} – ${f.res[1]}</b><span>${esc(f.b===0?L.you:L.players[f.b].name)}</span></div>`).join('')}</div>`:''}
     <button class="ghost" data-a="lreset">Leave league and start again</button>`;
   }
-  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
 }
 const levelAvg=lv=>{const i=Math.max(0,Math.min(9,Math.floor(lv)-1)),j=Math.min(9,i+1),f=Math.max(0,Math.min(1,lv-Math.floor(lv)));return BOT_LEVELS[i].avg+(BOT_LEVELS[j].avg-BOT_LEVELS[i].avg)*f;};
 
@@ -2928,7 +2989,7 @@ function walkView(){
 
 
 /* ---------- broadcast recording: picture + scoreboard + crowd, saved as a video ---------- */
-const BRAND_IMG={strip:Object.assign(new Image(),{src:'ao-strip.png'}),emblem:Object.assign(new Image(),{src:'ao-192.png'})};
+const BRAND_IMG={strip:Object.assign(new Image(),{src:'ao-strip.png'}),emblem:Object.assign(new Image(),{src:'ao-strip.png'})};
 const REC={mr:null,chunks:[],cv:null,cx:null,t0:0,timer:null,flash:null,boardKey:'',boardImg:null,mime:'',blob:null,url:''};
 function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;}catch(e){}return'';}
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
@@ -2986,7 +3047,7 @@ function recFrame(){
   if(f&&performance.now()-f.t<1600){const a=Math.min(1,(1600-(performance.now()-f.t))/300);x.save();x.globalAlpha=a;x.font=`900 ${f.big?H*.28:H*.12}px "Nunito Sans",sans-serif`;x.textAlign='center';x.textBaseline='middle';
     if(!f.big){const tw=x.measureText(f.text).width+H*.05;x.fillStyle='rgba(0,0,0,.65)';rr(x,W/2-tw/2,H/2-H*.08,tw,H*.16,H*.02);x.fill();}
     x.fillStyle=f.color||'#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;x.fillText(f.text,W/2,f.big?H*.42:H/2);x.restore();}
-  {const im=BRAND_IMG.emblem;if(im&&im.complete&&im.naturalWidth){const sz=H*.11;x.globalAlpha=.9;x.drawImage(im,W-sz-H*.025,H*.025,sz,sz);x.globalAlpha=1;}}
+  {const im=BRAND_IMG.emblem;if(im&&im.complete&&im.naturalWidth){const iw=H*.34,ih=iw*im.naturalHeight/im.naturalWidth;x.globalAlpha=.92;x.drawImage(im,W-iw-H*.03,H*.03,iw,ih);x.globalAlpha=1;}}
 }
 /* ---------- recording ----------
    One picture (camera + scoreboard + captions) feeds up to three recorders:
@@ -3235,7 +3296,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
@@ -3330,7 +3391,7 @@ function render(){
   try{renderInner();}
   catch(e){
     logErr('render',e);
-    try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
+    try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
   }
 }
 function renderInner(){

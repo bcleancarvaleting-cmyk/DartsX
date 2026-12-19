@@ -792,8 +792,36 @@ body.pol #app .rail button>span{display:flex;align-items:center}
 
 /* match screen top bar: logo sized to fit */
 #app .top .brand{min-width:0;overflow:hidden}
-#app .top .brand .blogo{height:auto!important;width:min(30vw,190px)!important;max-width:none}
+#app .top .brand .blogo{height:auto!important;width:100%!important;max-width:190px;object-fit:contain}
+#app .top .brand{flex:1 1 0;min-width:70px}
 @media(max-width:600px){#app .top .brand small{display:none}#app .top{gap:6px}#app .top>button{padding:0 10px;font-size:14px}}
+
+/* ===== match screens: Auto Oche colours ===== */
+.pan{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.pan.p0{background:radial-gradient(130% 110% at 0% 0%,rgba(229,22,31,.75),rgba(229,22,31,.18) 55%,transparent 80%),radial-gradient(90% 80% at 100% 100%,rgba(229,22,31,.25),transparent 70%),#0E1217!important}
+.pan.p1{background:radial-gradient(130% 110% at 100% 0%,rgba(31,191,85,.7),rgba(31,191,85,.16) 55%,transparent 80%),radial-gradient(90% 80% at 0% 100%,rgba(31,191,85,.22),transparent 70%),#0E1217!important}
+.pan.p2{background:radial-gradient(130% 110% at 0% 0%,rgba(63,169,245,.6),rgba(63,169,245,.14) 55%,transparent 80%),#0E1217!important}
+.pan.p3{background:radial-gradient(130% 110% at 100% 0%,rgba(201,206,214,.45),rgba(201,206,214,.1) 55%,transparent 80%),#0E1217!important}
+.pan:not(.on){opacity:.62}
+.pan.on{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 30px rgba(0,0,0,.45)}
+.pan .av{background:rgba(0,0,0,.35)!important;color:#fff}
+.pan .pr{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pan dt{color:rgba(255,255,255,.75)}.pan dd{color:#fff}
+.sk-head{background:radial-gradient(70% 260% at 0% 50%,rgba(229,22,31,.95),rgba(229,22,31,.25) 45%,transparent 70%),radial-gradient(70% 260% at 100% 50%,rgba(31,191,85,.9),rgba(31,191,85,.22) 45%,transparent 70%),#0B0E12!important}
+.sk-n.on i{border-left-color:#fff!important;color:#fff!important}
+.turn{color:#fff!important}
+/* phone match layout */
+.mstage.stage{width:100%;aspect-ratio:16/9;flex:none;border-bottom:1px solid #1E242C}
+.mstage .camwrap{max-height:100%}
+.mbug .bug{position:static!important;margin:0!important;width:100%!important;box-shadow:none!important}
+.mbody{display:grid;gap:10px;padding:10px 12px 18px}
+.mbody .pans{margin:0}.mbody .turn{margin:0;text-align:center}
+.mbody .campad{padding:0!important;display:grid;gap:8px}
+.mbody .tabs{margin:0}
+#app .camsel{display:flex;align-items:center;gap:8px}
+#app .camsel .ic{width:18px;height:18px;flex:none}
+
+@media(max-width:600px){#app .top>button[data-a=fs]{font-size:0;width:42px;padding:0;position:relative}#app .top>button[data-a=fs]::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat}}
 </style>
 </head>
 <body>
@@ -1276,7 +1304,7 @@ function simMatch(la,lb,first,start,dbl,rand){
 const app=document.getElementById('app');
 const KEY='darts-manual-v1',CALKEY='darts-cal-v1',SETKEY='darts-cv-set-v4';
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
-const PCOL=['#f0603f','#f29a3c','#16b3a3','#7c5cf0'];
+const PCOL=['#E5161F','#1FBF55','#3FA9F5','#C9CED6'];   /* Auto Oche red, green, then blue and chrome */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -1622,7 +1650,7 @@ function drawWires(x,H,lw,col){
   for(let k=0;k<20;k++){const a=9+18*k,[u0,v0]=P(RING.ob,a),[u1,v1]=P(RING.do,a);x.beginPath();x.moveTo(u0,v0);x.lineTo(u1,v1);x.stroke();}
 }
 async function switchCamera(id){
-  store.set('darts-cam-id',id);
+  if(id.startsWith('facing:')){store.set('darts-cam-id',null);store.set('darts-cam-facing',id.slice(7));}else store.set('darts-cam-id',id);
   try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}
   CV.src=null;CV.ref=null;await startCamera();
 }
@@ -1645,9 +1673,9 @@ async function startCamera(){
   CV.err='';
   if(!navigator.mediaDevices?.getUserMedia){CV.err='This browser can’t open the camera here.';render();return;}
   try{
-    const want=store.get('darts-cam-id');
+    const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
     const v={width:{ideal:1280},height:{ideal:720}};
-    if(want)v.deviceId={exact:want};else v.facingMode={ideal:'environment'};
+    if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
     catch(e){if(!want)throw e;store.set('darts-cam-id',null);delete v.deviceId;st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -2144,7 +2172,7 @@ function viewBoardCam(){
   return `<div class="top"><div class="brand num"><img class="blogo" src="ao-strip.png" alt="Auto Oche"><small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px">${camView(false)}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${esc(who)}</b></div>
-    ${live&&CV.cams&&CV.cams.length>1?`<label class="camsel">Camera <select id="camsel">${CV.cams.map((d,i)=>`<option value="${esc(d.deviceId)}" ${d.deviceId===CV.camId?'selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('')}</select></label>`:''}
+    ${live?camChooser():''}
     <div class="cbtns"><button data-a="calib">Calibrate</button><button data-a="confirm">Darts out</button><button data-a="cmiss">Bounce / miss</button><button data-a="debug">Debug</button></div>
     <p class="note" style="margin:0 12px">${esc(LINK.status)}. Darts this phone sees are scored on the main screen. Keep it on charge with the screen on.</p></div>${overlay()}`;
 }
@@ -3005,7 +3033,7 @@ function drawBugCanvas(x,W,H){
   const X=W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
   x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=20*k;rr(x,X,Y,w,boxH,7*k);x.fillStyle='#12151b';x.fill();x.restore();
   x.save();rr(x,X,Y,w,boxH,7*k);x.clip();
-  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#7b2ff7');g.addColorStop(.15,'#4a1fb8');g.addColorStop(.35,'#161a22');g.addColorStop(.65,'#161a22');g.addColorStop(.87,'#1f6dff');g.addColorStop(1,'#7b2ff7');
+  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#B3121A');g.addColorStop(.22,'rgba(120,14,20,.85)');g.addColorStop(.45,'#0E1217');g.addColorStop(.62,'#0E1217');g.addColorStop(.86,'rgba(20,110,50,.9)');g.addColorStop(1,'#1A9E48');
   x.fillStyle=g;x.fillRect(X,Y,w,headH);
   const lg=S.g.league&&L?L:null,head=`${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
   x.fillStyle='#f0f3f8';x.font=`500 ${14*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+10*k,Y+headH/2);
@@ -3250,7 +3278,7 @@ function panels(){
   return `<div class="pans c${n}" style="--c:${n===3?3:Math.min(n,2)}">${S.g.names.map((nm,i)=>{
     const st=stats(i),lastV=S.legs.flatMap(l=>l.visits).filter(v=>v.p===i).pop();
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(i===p?S.cur.length:0);
-    return `<div class="pan ${i===p?'on':''}" style="background:${PCOL[i]}">
+    return `<div class="pan p${i%4} ${i===p?'on':''}">
       <div class="ph"><span class="av${isBot(i)?' b':''}">${isBot(i)?'BOT':esc(nm.trim()[0]||'?').toUpperCase()}</span><span class="pn">${esc(nm)}</span>${S.g.sets?`<span class="lg st" title="Sets won">${setsWon(i)}</span>`:''}<span class="lg" title="Legs won">${S.g.sets?setLegs(i):legsWon(i)}</span></div>
       <div class="pr">${i===p?remOf(i)-curSum():remOf(i)}</div>
       <dl><dt>Match average</dt><dd>${st.darts?st.avg.toFixed(2):'–'}</dd>
@@ -3274,6 +3302,17 @@ function camView(stage){
   return stage?`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100cqw,calc(100cqh * ${ar.toFixed(4)}))"></div>`
     :`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100%,calc(46vh * ${ar.toFixed(3)}))"></div>`;
 }
+
+/* camera choice: the phone's own cameras, or any connected camera (Iriun, a USB webcam, a capture card) */
+const isPhone=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+function camChooser(){
+  const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment',cams=CV.cams||[];
+  const opts=[];
+  if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
+  cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
+  if(opts.length<2)return '';
+  return `<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+}
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
   const view=noView?'':camView(false);
@@ -3281,7 +3320,7 @@ function camPad(noView){
   return `<div class="campad">${view}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${accTxt}</b></div>
     ${(!live)?`<label class="btn snapbtn" for="snap">${photo?'Snap after each dart':'Take a photo of the board'}</label><input id="snap" type="file" accept="image/*" capture="environment">`:''}
-    ${live&&CV.cams&&CV.cams.length>1?`<label class="camsel">Camera <select id="camsel" aria-label="Choose camera">${CV.cams.map((d,i)=>`<option value="${esc(d.deviceId)}" ${d.deviceId===CV.camId?'selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('')}</select></label>`:''}
+    ${live?camChooser():''}
     <div class="cbtns">
       <button data-a="calib">Calibrate</button>
       <button class="${S.cur.length?'ok':''}" data-a="confirm" ${S.cur.length?'':'disabled'}>Darts out</button>
@@ -3313,7 +3352,10 @@ function viewGame(){
   const turn=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
   const match=`<div class="match">${fmtText(true)} · ${S.g.sets?`Set ${curSet()+1} · `:''}Leg ${S.g.sets?S.legs.filter(l=>(l.set||0)===curSet()).length:S.legs.length}</div>`;
   const board=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam" style="aspect-ratio:16/9"></div>':`<div class="tvboard">${miniBoard(null,S.cur.map(dartPos))}</div>`;
-  if(S.mode==='cam')return `${top}<div class="gw cam"><div class="gl">${pad}${slotsHtml()}</div><div class="gr">${match}${panels()}${turn}${tabs}</div></div>${bug()}${overlay()}`;
+  /* phone: camera picture and the scoreboard at the top, then players and controls */
+  const pic=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':S.mode==='cam'?camView(true):'';
+  if(S.mode==='cam'||pic)return `${top}<div class="mstage stage">${pic||camView(true)}</div><div class="mbug">${bug()}</div><div class="mbody">${turn}${panels()}${slotsHtml()}${S.mode==='cam'?camPad(true):pad}${tabs}</div>${overlay()}`;
+  if(window.matchMedia('(max-width:820px)').matches)return `${top}<div class="mbug">${bug()}</div><div class="mbody">${turn}${panels()}${S.mode==='total'&&!isBot(p)?'':slotsHtml()}${tabs}${pad}</div>${overlay()}`;
   return `${top}<div class="gw"><div class="gl">${match}${panels()}${turn}${S.mode==='total'&&!isBot(p)?'':slotsHtml()}${isBot(p)?'':board}</div><div class="gr">${tabs}${pad}</div></div>${bug()}${overlay()}`;
 }
 function statsTable(){

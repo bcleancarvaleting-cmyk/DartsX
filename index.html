@@ -2403,6 +2403,24 @@ function cloudLoad(){
   const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
   sc.onload=cloudInit;sc.onerror=()=>{CLOUD.online=false;};document.head.appendChild(sc);
 }
+
+/* remote "clear everything": when the admin resets the app's data, every device clears its own copy once */
+async function checkReset(){
+  try{
+    const{data}=await CLOUD.sb.from('app_config').select('value').eq('key','data_reset_at').maybeSingle();
+    const at=data&&data.value;if(!at)return;
+    const seen=store.get('darts-reset-seen');
+    if(seen===at)return;
+    const keep=['darts-cal-v1','darts-sound-v1','darts-device-id','darts-cam-id','darts-cam-facing','darts-cam-ok','darts-install-logged'];
+    const hasData=Object.keys(localStorage).some(k=>k.startsWith('darts-')&&!keep.includes(k)&&k!=='darts-reset-seen');
+    store.set('darts-reset-seen',at);
+    if(!hasData||(seen==null&&!localHist().length))return;
+    Object.keys(localStorage).filter(k=>k.startsWith('darts-')&&!keep.includes(k)&&k!=='darts-reset-seen').forEach(k=>localStorage.removeItem(k));
+    try{CLIPS.db&&CLIPS.db.close();}catch(e){}
+    await new Promise(r=>{try{const q=indexedDB.deleteDatabase('darts-clips');q.onsuccess=q.onerror=q.onblocked=()=>r();}catch(e){r();}});
+    location.reload();
+  }catch(e){}
+}
 function cloudInit(){
   try{
     CLOUD.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -2413,12 +2431,14 @@ function cloudInit(){
       if(!CLOUD.user&&was){CLOUD.sub=null;CLOUD.isAdmin=false;CLOUD.profile=null;CLOUD.friends=[];CLOUD.friendEntries=[];CLOUD.cloudClips=[];render();}
     });
     LINK.ready&&LINK.ready();
+    CLOUD.resetP=checkReset();
     setTimeout(()=>{appEvent('open');if(standalone()&&!store.get('darts-install-logged')){store.set('darts-install-logged',1);appEvent('install');}},1500);
   }catch(e){CLOUD.online=false;}
 }
 const signedIn=()=>!!(CLOUD.sb&&CLOUD.user&&CLOUD.profile);
 const meName=()=>CLOUD.profile?CLOUD.profile.display_name:(S.cfg.friends[0]||'').trim();
 async function onSignedIn(){
+  try{await CLOUD.resetP;}catch(e){}
   const sb=CLOUD.sb,uid=CLOUD.user.id;
   for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data)CLOUD.profile=data;else await new Promise(r=>setTimeout(r,600));}
   if(!CLOUD.profile){CLOUD.msg='Signed in, but your profile could not be loaded. Try again shortly.';render();return;}

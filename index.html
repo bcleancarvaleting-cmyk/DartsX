@@ -828,6 +828,18 @@ body.pol #app .rail button>span{display:flex;align-items:center}
 .camhelp .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .camhelp .btn.go{text-transform:none;font-style:normal;display:inline-grid;place-items:center;min-height:44px;padding:0 18px;border-radius:12px;color:#fff;text-decoration:none;font:700 15px var(--fu);width:auto}
 .camhelp button{min-height:44px;padding:0 18px}
+
+.camhelp.primer{gap:10px}
+.camhelp .camicon{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,rgba(229,22,31,.35),rgba(31,191,85,.3));border:1px solid rgba(255,255,255,.15)}
+.camhelp .camicon .ic{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:1.8}
+.camhelp .go{width:auto!important;min-height:50px!important;padding:0 26px!important;font:700 16px var(--fu)!important;text-transform:none!important;font-style:normal!important;background:linear-gradient(180deg,#FF2B33,#E5161F 55%,#B70E15)!important;border-radius:12px}
+.camhelp .small{font-size:12.5px;color:#8E97A4}
+
+.mstage.stage:has(.camhelp){aspect-ratio:auto;container-type:normal;padding:14px 0;overflow:visible}
+.stage .camempty:has(.camhelp){height:auto;min-height:0}
+
+.camhelp .go{color:#fff!important}
+.camhelp .small b{font-size:inherit;color:#fff}
 </style>
 </head>
 <body>
@@ -1674,6 +1686,16 @@ async function lockCamera(){
 let WAKE=null;
 async function keepAwake(){try{if(!WAKE||WAKE.released)WAKE=await navigator.wakeLock?.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(CV.src&&CV.src.kind==='live'||LINK.role))keepAwake();});
+
+/* ask nicely before the phone's own pop-up, so people know what Allow is for (a "Don't Allow" can only be undone in Settings) */
+async function camAsk(quiet){
+  if(CV.src&&CV.src.kind==='live')return;
+  let st='prompt';
+  try{const r=await navigator.permissions?.query({name:'camera'});if(r)st=r.state;}catch(e){}
+  if(st==='granted'||store.get('darts-cam-ok')){startCamera();return;}
+  if(st==='denied'){CV.err='NotAllowedError';render();return;}
+  CV.err='primer';render();
+}
 async function startCamera(){
   if(CV.src&&CV.src.kind==='live')return;
   CV.err='';
@@ -1690,7 +1712,7 @@ async function startCamera(){
     await CV.video.play().catch(()=>{});
     await new Promise(r=>{if(CV.video.videoWidth)r();else CV.video.onloadedmetadata=r;});
     setSource(CV.video,CV.video.videoWidth,CV.video.videoHeight,'live');
-    keepAwake();setTimeout(lockCamera,2500);
+    keepAwake();setTimeout(lockCamera,2500);store.set('darts-cam-ok',1);
     if(!CV.timer)CV.timer=setInterval(tick,100);
     if(!CV.mask)openCalib();
     render();
@@ -2830,7 +2852,7 @@ function leagueTable(){
 function myFixture(){if(!L||L.round>=7)return null;const r=L.rounds[L.round];const k=r.findIndex(f=>f.a===0||f.b===0);return{f:r[k],k};}
 function playLeague(){
   const mf=myFixture();if(!mf)return;
-  if(CV.cal){S.mode='cam';startCamera();}
+  if(CV.cal){S.mode='cam';camAsk();}
   const opp=mf.f.a===0?mf.f.b:mf.f.a,bot=L.players[opp];
   startMatch({names:[L.you,bot.name],bots:{1:bot.lv},start:501,dbl:true,first:L.first,league:{round:L.round,k:mf.k}});
 }
@@ -3309,6 +3331,7 @@ function camHelp(){
   const framed=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
   const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(navigator.userAgent);
   const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),e=CV.err;
+  if(e==='primer'&&!framed&&!inApp)return `<div class="camhelp primer"><span class="camicon">${ico('clips')}</span><b>Turn on the camera to score darts</b><p>Auto Oche watches the board and scores every dart. The video stays on this ${ios?'phone':'device'} and is only saved when you record.</p><div class="row tight"><button class="go" data-a="camgo">Turn on camera</button></div><p class="small">Next, ${ios?'your iPhone':'your browser'} asks to use the camera. Tap <b>Allow</b>.</p></div>`;
   let title,how;
   if(framed||inApp||e==='NoCamera'&&location.protocol!=='https:'){
     title='The camera can’t be used in this preview';
@@ -3517,7 +3540,7 @@ app.addEventListener('submit',e=>{
     if(code.length!==4){LINK.status='Enter the 4-digit code from the main screen.';render();return;}
     const role=S.linkPick;linkJoin(code,role);S.legs=[];S.cur=[];S.g=null;
     S.screen=role==='viewer'?'viewer':role;
-    if(role==='boardcam'){S.mode='cam';startCamera();}
+    if(role==='boardcam'){S.mode='cam';camAsk();}
     if(role==='playercam')playerCamStart();
     render();
   }
@@ -3615,7 +3638,7 @@ app.addEventListener('click',e=>{
     case 'mode':
       if(S.mode==='cam'&&v!=='cam'&&S.cur.length&&S.await)confirmVisit();
       S.mode=v;
-      if(v==='cam'){CV.ref=null;startCamera();}
+      if(v==='cam'){CV.ref=null;camAsk();}
       requestAnimationFrame(()=>scrollTo(0,0));
       break;
     case 'key':if(S.typed.length<3)S.typed=(S.typed+v).replace(/^0+(?=\d)/,'');break;
@@ -3648,6 +3671,7 @@ app.addEventListener('click',e=>{
     case 'calauto':calAuto();drawCal();return;
     case 'calcancel':S.calib=false;CAL=null;break;
     case 'calsave':saveCal();break;
+    case 'camgo':CV.err='';startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
     case 'dbgclose':S.debug=false;CV.ref=null;break;
@@ -3711,7 +3735,7 @@ function start(data){
   Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
   if(['viewer','boardcam','playercam','link'].includes(S.screen))S.screen='home';
   Object.assign(S,{rrNew:false,linkPick:null,view:null,remoteWalk:false,guest:false});
-  if(S.mode==='cam'&&S.screen==='game')startCamera();
+  if(S.mode==='cam'&&S.screen==='game')camAsk(true);
   render();
   cloudLoad();
 }

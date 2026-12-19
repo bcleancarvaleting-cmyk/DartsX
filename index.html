@@ -73,6 +73,18 @@ button:disabled{opacity:.3}
 #app .lf b{font-size:16px;text-transform:uppercase;font-style:italic}#app .lf span{color:#9aa3b2;font-size:14px;line-height:1.45}
 #app .ljoin button{width:auto;margin-top:8px}
 @media (min-width:900px){#app .lhero{grid-template-columns:1.3fr 1fr;padding:48px}#app .lhero svg{width:320px}#app .lfeat{grid-template-columns:repeat(3,1fr)}}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:9999;background:#1d2230;color:#fff;border:1px solid #ffd23f66;padding:12px 18px;border-radius:12px;font:600 15px/1.35 system-ui,sans-serif;max-width:min(92vw,520px);text-align:center;box-shadow:0 10px 30px #0008;transition:.25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+#app .lchip{font-size:12px;padding:6px 10px;border-radius:999px;background:#151820;border:1px solid #2a2f3a}
+#app .lchip.on{border-color:var(--green,#2fd27a);color:var(--green,#2fd27a)}#app .lchip.off{border-color:#ff2e4d88;color:#ff8a9a}
+
+#app .gsvg{width:100%;max-width:460px;display:block;margin:6px auto 4px;background:#0e1116;border-radius:12px}
+#app .gsteps{margin:0;padding:0;list-style:none;counter-reset:g;display:grid;gap:12px}
+#app .gsteps li{counter-increment:g;display:grid;grid-template-columns:34px 1fr;gap:2px 10px}
+#app .gsteps li::before{content:counter(g);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--yellow,#ffd23f);color:#111;font-weight:900;display:grid;place-items:center}
+#app .gsteps b{font-size:15px}#app .gsteps span{color:#9aa3b2;font-size:14px;line-height:1.45}
 </style>
 
 <style>
@@ -727,6 +739,87 @@ function outDir(Hbi,W,Hh,bx,by){
   const P=p=>[f*p[0]/p[2]+cx,f*p[1]/p[2]+cy],a=P(X0),b=P(X1),dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy);
   return n>1e-6?[dx/n,dy/n]:null;
 }
+
+/* least-squares homography from many point pairs (board mm -> image px) */
+function solveHN(src,dst){
+  const M=Array.from({length:8},()=>new Float64Array(9));
+  const add=(r,v)=>{for(let i=0;i<8;i++){for(let j=0;j<8;j++)M[i][j]+=r[i]*r[j];M[i][8]+=r[i]*v;}};
+  for(let i=0;i<src.length;i++){const[x,y]=src[i],[u,v]=dst[i];add([x,y,1,0,0,0,-u*x,-u*y],u);add([0,0,0,x,y,1,-v*x,-v*y],v);}
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    [M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k];}
+  }
+  const h=[];for(let i=0;i<8;i++)h.push(M[i][8]/M[i][i]);h.push(1);return h;
+}
+/* Fine-tune a rough 4-point calibration by finding the outer edge of the double ring all the way round.
+   gray: Uint8 luminance (W x H, same pixel space as pts). Returns {pts,moved,score} or null if it can't do better. */
+function refineCal(gray,W,H,pts){
+  const smp=(x,y)=>{if(x<1||y<1||x>=W-2||y>=H-2)return-1;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=y0*W+x0;
+    return gray[i]*(1-fx)*(1-fy)+gray[i+1]*fx*(1-fy)+gray[i+W]*(1-fx)*fy+gray[i+W+1]*fx*fy;};
+  let Hbi=solveH(CAL_BOARD,pts);if(!Hbi)return null;
+  const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+  const B=(r,a)=>{const t=a*Math.PI/180;return[r*Math.sin(t),r*Math.cos(t)];};
+  let used=0;
+  for(let pass=0;pass<4;pass++){
+    const src=[],dst=[];
+    /* 1. ring edges along radial lines: outer edge of the double (170) and both edges of the treble (99, 107) */
+    const radial=[];
+    for(let a=1;a<360;a+=2){
+      if(Math.abs(((a+9)%18)-9)<2.5)continue;                 /* keep away from the wires */
+      const prof=[];for(let r=88;r<=188;r+=.5){const q=P(r,a);prof.push(smp(q[0],q[1]));}
+      if(prof.some(v=>v<0))continue;
+      const R=k=>88+k*.5,dd=[];let mx=0;
+      for(let k=2;k<prof.length-2;k++){dd[k]=(prof[k-2]+prof[k-1])-(prof[k+1]+prof[k+2]);}
+      /* outer double edge: outermost strong drop in 156..186 */
+      let k0=-1,m2=0;for(let k=2;k<prof.length-2;k++)if(R(k)>=156&&dd[k]>m2)m2=dd[k];
+      for(let k=prof.length-3;k>=2&&R(k)>=156;k--)if(dd[k]>=Math.max(24,m2*.45)){k0=k;while(k0>2&&dd[k0-1]>dd[k0])k0--;break;}
+      if(k0>0)radial.push([170,a,R(k0)]);
+      /* treble edges: strongest |change| near 107 and near 99 (scaled by where the double edge was found) */
+      const sc=k0>0?R(k0)/170:1;
+      for(const rr of [107,99]){let bk=-1,bv=0;for(let k=2;k<prof.length-2;k++){const r=R(k);if(Math.abs(r-rr*sc)<5&&Math.abs(dd[k])>bv){bv=Math.abs(dd[k]);bk=k;}}
+        if(bk>0&&bv>=30)radial.push([rr,a,R(bk)]);}
+    }
+    for(const kind of [170,107,99]){
+      const L=radial.filter(q=>q[0]===kind);if(L.length<20)continue;
+      const off=L.map(q=>q[2]-q[0]).sort((x,y)=>x-y),med=off[off.length>>1];
+      L.forEach(q=>{if(Math.abs(q[2]-q[0]-med)<4){src.push(B(q[0],q[1]));dst.push(P(q[2],q[1]));}});
+    }
+    /* 2. segment wires: the black/white change across each boundary in the singles fixes the rotation */
+    let nw=0;
+    for(let b=0;b<20;b++){
+      const a0=b*18+9;
+      for(const r of [45,70,135,150]){
+        const prof=[];for(let d=-6;d<=6;d+=.25){const q=P(r,a0+d);prof.push(smp(q[0],q[1]));}
+        if(prof.some(v=>v<0))continue;
+        let bk=-1,bv=0;for(let k=2;k<prof.length-2;k++){const v=Math.abs((prof[k-2]+prof[k-1])-(prof[k+1]+prof[k+2]));if(v>bv){bv=v;bk=k;}}
+        if(bv<60)continue;
+        const da=-6+bk*.25;if(Math.abs(da)>5)continue;
+        src.push(B(r,a0));dst.push(P(r,a0+da));nw++;
+      }
+    }
+    if(src.length<40||nw<12)return null;
+    const Hn=solveHN(src,dst);if(!Hn)return null;
+    Hbi=Hn;used=src.length;
+  }
+  const np=CAL_BOARD.map(([x,y])=>applyH(Hbi,x,y));
+  const H0=solveH(pts,CAL_BOARD);
+  const moved=Math.max(...np.map((q,i)=>{const b=applyH(H0,q[0],q[1]);return Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]);}));
+  if(!(moved<25))return null;                    /* more than 25 mm out means it locked onto the wrong edge */
+  return{pts:np,moved,used};
+}
+
+/* How far the picture has slid since a reference frame of the empty board (camera knocked).
+   Returns {dx,dy,gain}: best shift in pixels and how much better it matches than no shift (0..1). */
+function estShift(a,b,W,H,mask){
+  const pts=[];
+  for(let y=8;y<H-8;y+=3)for(let x=8;x<W-8;x+=3){const i=y*W+x;if(!mask[i])continue;const gx=b[i+1]-b[i-1],gy=b[i+W]-b[i-W];if(gx*gx+gy*gy>900)pts.push(i);}
+  if(pts.length<150)return null;
+  const sad=(dx,dy)=>{let s=0;const o=dy*W+dx;for(const i of pts)s+=Math.abs(a[i+o]-b[i]);return s/pts.length;};
+  const s0=sad(0,0);let best=[0,0,s0];
+  for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){if(!dx&&!dy)continue;const v=sad(dx,dy);if(v<best[2])best=[dx,dy,v];}
+  return{dx:best[0],dy:best[1],gain:s0>0?1-best[2]/s0:0,s0};
+}
 /*CV-CORE-END*/
 /*GAME-CORE-START*/
 const NUMS=[...Array(20)].map((_,i)=>i+1);
@@ -1010,7 +1103,7 @@ function setSource(el,w,h,kind){
   const changed=!CV.src||CV.src.w!==w||CV.src.h!==h;
   CV.src={el,w,h,kind};
   if(changed){
-    CV.s=Math.min(1,640/w);CV.PW=Math.round(w*CV.s);CV.PH=Math.round(h*CV.s);
+    CV.s=Math.min(1,(CV.procW||640)/w);CV.PW=Math.round(w*CV.s);CV.PH=Math.round(h*CV.s);
     CV.proc.width=CV.PW;CV.proc.height=CV.PH;
     buildMask();CV.ref=null;CV.prev=null;
   }
@@ -1051,6 +1144,13 @@ function grab(){
 const camPaused=()=>LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
+  const t0=performance.now();
+  try{tickInner();}catch(e){logErr('camera',e);}
+  /* slow phone: process a smaller picture so it keeps up */
+  const dt=performance.now()-t0;CV.dt=(CV.dt||dt)*.9+dt*.1;CV.dtN=(CV.dtN||0)+1;
+  if(CV.dtN>30&&CV.dt>65&&(CV.procW||640)>480){CV.procW=480;CV.dtN=0;const v=CV.video;CV.src=null;setSource(v,v.videoWidth,v.videoHeight,'live');}
+}
+function tickInner(){
   const v=CV.video;
   if(!v.videoWidth)return;
   if(v.videoWidth!==CV.src.w||v.videoHeight!==CV.src.h){setSource(v,v.videoWidth,v.videoHeight,'live');drawOverlay();}
@@ -1065,16 +1165,39 @@ function tick(){
   else{CV.still=0;if(!camPaused())setStatus('Movement…','move');}
   if(CV.still===CV.set.settle)settled(g);
 }
+/* keep a picture of the empty board; if the phone gets knocked, re-align the calibration automatically */
+function checkMoved(g){
+  if(!CV.src||CV.src.kind!=='live'||S.calib)return;
+  const now=Date.now();
+  if(!CV.calSnap||CV.calSnap.length!==g.length){CV.calSnap=g;CV.snapAt=now;return;}
+  if(now-(CV.movedAt||0)<4000)return;CV.movedAt=now;
+  const r=estShift(g,CV.calSnap,CV.PW,CV.PH,CV.mask);
+  if(!r)return;
+  if(Math.hypot(r.dx,r.dy)<2||r.gain<.3){if(now-CV.snapAt>60000&&r.gain<.1){CV.calSnap=g;CV.snapAt=now;}return;}
+  /* moved: slide the calibration by the shift, then snap it to the ring again */
+  const k=CV.src.w/CV.cal.w,s=CV.s;
+  let pts=CV.cal.pts.map(([x,y])=>[x*k*s+r.dx,y*k*s+r.dy]);
+  const ref=refineCal(g,CV.PW,CV.PH,pts);
+  if(ref)pts=ref.pts;
+  if(ref||Math.hypot(r.dx,r.dy)<5){
+    CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(CALKEY,CV.cal);buildMask();
+    CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
+    toast('Camera was nudged: re-aligned automatically');
+  }else{
+    CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
+  }
+}
 function settled(g){
+  if(CV.needCal){CV.ref=g;return;}
   const T=CV.set.T,m=CV.mask,n=g.length,D=new Uint8Array(n);let c=0;
   const o=offset(g,CV.ref,m);
   for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-CV.ref[i]-o)>T){D[i]=1;c++;}
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
-  if(c<minPx){CV.ref=g;if(!paused)idleStatus();return;}
+  if(c<minPx){CV.ref=g;if(!paused)idleStatus();if(!S.cur.length)checkMoved(g);return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;
-    if(!paused&&S.cur.length){if(LINK.role==='boardcam'){linkSend('takeout',{});S.cur=[];}else confirmVisit();render();}
+    if(!paused&&S.cur.length){if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];}else confirmVisit();render();}
     if(!paused)idleStatus();
     return;
   }
@@ -1090,7 +1213,7 @@ function settled(g){
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;
-  if(LINK.role==='boardcam'){linkSend('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([{...sc,cam:1,bx:det.bx,by:det.by}]);showFlash(label(sc),sc.m);render();return;}
+  if(LINK.role==='boardcam'){linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([{...sc,cam:1,bx:det.bx,by:det.by}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);
   const d=S.cur[S.cur.length-1];
   if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);}
@@ -1136,6 +1259,20 @@ async function switchCamera(id){
   try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}
   CV.src=null;CV.ref=null;await startCamera();
 }
+/* stop the phone refocusing / re-exposing mid-game, which looks like movement to the detector */
+async function lockCamera(){
+  try{
+    const tr=CV.stream&&CV.stream.getVideoTracks()[0];if(!tr||!tr.getCapabilities)return;
+    const cap=tr.getCapabilities(),set=tr.getSettings(),adv={};
+    if((cap.focusMode||[]).includes('manual')&&set.focusDistance!=null){adv.focusMode='manual';adv.focusDistance=set.focusDistance;}
+    if((cap.whiteBalanceMode||[]).includes('manual')&&set.colorTemperature){adv.whiteBalanceMode='manual';adv.colorTemperature=set.colorTemperature;}
+    if((cap.exposureMode||[]).includes('manual')&&set.exposureTime){adv.exposureMode='manual';adv.exposureTime=set.exposureTime;}
+    if(Object.keys(adv).length){await tr.applyConstraints({advanced:[adv]});CV.locked=Object.keys(adv).filter(k=>k.endsWith('Mode')).map(k=>k.replace('Mode',''));}
+  }catch(e){}
+}
+let WAKE=null;
+async function keepAwake(){try{if(!WAKE||WAKE.released)WAKE=await navigator.wakeLock?.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(CV.src&&CV.src.kind==='live'||LINK.role))keepAwake();});
 async function startCamera(){
   if(CV.src&&CV.src.kind==='live')return;
   CV.err='';
@@ -1152,7 +1289,7 @@ async function startCamera(){
     await CV.video.play().catch(()=>{});
     await new Promise(r=>{if(CV.video.videoWidth)r();else CV.video.onloadedmetadata=r;});
     setSource(CV.video,CV.video.videoWidth,CV.video.videoHeight,'live');
-    try{await navigator.wakeLock?.request('screen')}catch(e){}
+    keepAwake();setTimeout(lockCamera,2500);
     if(!CV.timer)CV.timer=setInterval(tick,100);
     if(!CV.mask)openCalib();
     render();
@@ -1215,7 +1352,7 @@ function drawCal(){
     x.restore();x.strokeStyle='#fff';x.lineWidth=2/k;x.strokeRect(ox,oy,L,L);
   }
   const p=document.getElementById('calhint');
-  if(p)p.innerHTML=CAL.pts.length<4?`Tap the outer edge of the double ring at <b>${CAL_NAMES[CAL.pts.length]}</b>`:'Drag any point until the cyan wires sit on the board’s wires, then save';
+  if(p){const q=calQuality();p.innerHTML=CAL.pts.length<4?`Tap the outer edge of the double ring at <b>${CAL_NAMES[CAL.pts.length]}</b>`:`${CAL.autoMsg?esc(CAL.autoMsg)+' ':''}Check the cyan wires sit on the board’s wires, drag a point if not, then save.${q?`<br><b style="color:#ffd23f">${esc(q)}</b>`:''}`;}
   const sb=document.getElementById('calsave');if(sb)sb.disabled=CAL.pts.length<4;
 }
 function hookCal(){
@@ -1231,13 +1368,31 @@ function hookCal(){
     drawCal();
   };
   cv.onpointermove=e=>{if(CAL.drag<0)return;const p=pos(e);CAL.pts[CAL.drag]=[p[0]+CAL.off[0],p[1]+CAL.off[1]];CAL.loupe=CAL.pts[CAL.drag].slice();drawCal();};
-  cv.onpointerup=cv.onpointercancel=()=>{CAL.drag=-1;CAL.loupe=null;drawCal();};
+  cv.onpointerup=cv.onpointercancel=()=>{const was=CAL.drag;CAL.drag=-1;CAL.loupe=null;if(was>=0&&CAL.pts.length===4&&!CAL.autoDone){CAL.autoDone=true;calAuto();render();return;}drawCal();};
   drawCal();
+}
+/* snap the four taps onto the real ring edges and wires */
+function calAuto(){
+  if(!CAL||CAL.pts.length<4)return;
+  try{
+    const W=CAL.frame.width,H=CAL.frame.height,k=Math.min(1,640/W),w=Math.round(W*k),h=Math.round(H*k);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(CAL.frame,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+    const r=refineCal(g,w,h,CAL.pts.map(([u,v])=>[u*k,v*k]));
+    if(r){CAL.pts=r.pts.map(([u,v])=>[u/k,v/k]);CAL.autoMsg=r.moved>.8?`Auto-aligned to your board (adjusted by up to ${r.moved.toFixed(0)} mm).`:'Your taps were spot on.';}
+    else CAL.autoMsg='Couldn’t auto-align this time: drag the points by hand until the wires line up.';
+  }catch(e){CAL.autoMsg='';}
+}
+function calQuality(){
+  if(!CAL||CAL.pts.length<4)return '';
+  const Hbi=solveH(CAL_BOARD,CAL.pts);if(!Hbi)return 'Those points don’t make a board shape. Reset and try again.';
+  const c0=applyH(Hbi,0,0),c1=applyH(Hbi,0,170),rr=Math.hypot(c1[0]-c0[0],c1[1]-c0[1])*Math.min(1,640/CAL.frame.width);
+  return rr<55?'The board looks small: move the phone closer, so the board fills more of the picture, for better scoring.':'';
 }
 function saveCal(){
   if(!CAL||CAL.pts.length<4)return;
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
-  store.set(CALKEY,CV.cal);buildMask();CV.ref=null;S.calib=false;CAL=null;
+  store.set(CALKEY,CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;S.calib=false;CAL=null;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -1337,6 +1492,7 @@ function viewHome(){
       ${tile('nav','recs','t-recs','Recordings','Your saved clips, ready to share','')}
       ${tile('nav','rr','t-solo','Round robin',RR&&!RR.done?esc(RR.name)+' · match '+(rrNext()+1)+' of '+RR.fixtures.length:'Everyone plays everyone, with a live table')}
       ${tile('nav','link','t-recs','Link devices',LINK.role==='host'?'Room '+LINK.code+' is open':'Board camera phone, player camera, iPad viewers')}
+      ${tile('nav','guide','t-dash','Phone camera setup','Where to put the phone, in 5 minutes')}
       ${tile('nav','settings','t-set','Settings','Caller voice, sound and camera')}
       ${''}${mf?tile('lplayh','','t-league','Next league match',`${esc(L.you)} v ${esc(L.players[mf.f.a===0?mf.f.b:mf.f.a].name)} · ${DIVS[L.div].name}`):tile('nav','league','t-league','League','Start a season against bots')}
     </div><p class="note credit">Photos from <a href="https://unsplash.com/s/photos/darts" target="_blank" rel="noopener">Unsplash</a>.</p></div>`;
@@ -1362,7 +1518,7 @@ function viewFriend(){
 }
 function viewSettings(){
   return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
-    <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p>
+    <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
       <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
     <div class="blk"><h3>App</h3><p class="note">${INSTALL.ev?'Install it so it opens like an app, full screen, from your desktop or home screen.':'To install: in Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen.'}</p>${INSTALL.ev?'<div class="row" style="margin-top:8px"><button data-a="install" class="instb">Install app</button></div>':''}</div>
   </div>`;
@@ -1373,37 +1529,85 @@ function viewSettings(){
 /* ---------- linked screens: one room code joins the main screen, board camera, player camera and viewers ---------- */
 const LINK={id:Math.random().toString(36).slice(2,10),code:null,role:null,ch:null,devices:{},hostId:null,pc:null,pcs:{},stream:null,remoteStream:null,status:'',lastSent:0,sendT:null,facing:'environment'};
 LINK.pvideo=Object.assign(document.createElement('video'),{playsInline:true,muted:true,autoplay:true});LINK.pvideo.setAttribute('playsinline','');
-LINK.ready=null;
+LINK.ready=()=>{try{const r=JSON.parse(sessionStorage.getItem('darts-link')||'null');if(r&&r.code&&!LINK.code){S.linkPick=r.pick;linkJoin(r.code,r.role);
+  if(r.role==='host'){if(!['game','link'].includes(S.screen))S.screen='link';}else{S.screen=r.role==='viewer'?'viewer':r.role;if(r.role==='boardcam'){S.mode='cam';startCamera();}if(r.role==='playercam')playerCamStart();}render();}}catch(e){}};
+setInterval(()=>{
+  if(LINK.role==='host'&&LINK.ch)linkSendState(true);
+  else if(LINK.role&&LINK.ch&&Date.now()-(LINK.heardAt||0)>9000)linkSend('want-state',{});
+},4000);
+addEventListener('online',()=>{if(LINK.code&&LINK.role)linkJoin(LINK.code,LINK.role);});
 const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
 const linkBoardCam=()=>LINK.role==='host'&&Object.values(LINK.devices).some(d=>d.role==='boardcam');
 const linkPlayerCam=()=>LINK.role==='host'&&!!LINK.remoteStream;
 function linkSend(event,payload){try{LINK.ch&&LINK.ch.send({type:'broadcast',event,payload:{...payload,from:LINK.id}});}catch(e){}}
+/* darts and takeouts from a phone are numbered and re-sent until the main screen confirms them, so none get lost */
+LINK.seq=0;LINK.out=[];LINK.lastSeq={};
+function linkSendReliable(event,payload){
+  const m={seq:++LINK.seq,event,payload,tries:0};LINK.out.push(m);linkSend(event,{...payload,seq:m.seq});
+}
+setInterval(()=>{
+  if(!LINK.ch||!LINK.out.length)return;
+  LINK.out=LINK.out.filter(m=>m.tries<25);
+  LINK.out.forEach(m=>{m.tries++;linkSend(m.event,{...m.payload,seq:m.seq});});
+},1200);
+/* main screen side: confirm every numbered message, and handle each one once, in the order it was sent */
+LINK.held={};
+function linkIn(p,fn){
+  if(p.seq==null){fn(p);return;}
+  linkSend('ack',{to:p.from,seq:p.seq});
+  const f=p.from,last=LINK.lastSeq[f]||0;
+  if(p.seq<=last)return;
+  const H=LINK.held[f]=LINK.held[f]||{};H[p.seq]={p,fn,at:Date.now()};
+  linkDrain(f);
+}
+function linkDrain(f){
+  const H=LINK.held[f]||{};
+  for(;;){
+    const last=LINK.lastSeq[f]||0,next=H[last+1];
+    if(next){delete H[last+1];LINK.lastSeq[f]=last+1;try{next.fn(next.p);}catch(e){logErr('link',e);}continue;}
+    /* a message missing for over 6 s (the phone gave up): skip it rather than block the rest */
+    const ks=Object.keys(H).map(Number).sort((a,b)=>a-b);
+    if(ks.length&&Date.now()-H[ks[0]].at>6000){LINK.lastSeq[f]=ks[0]-1;continue;}
+    break;
+  }
+}
+setInterval(()=>{Object.keys(LINK.held).forEach(linkDrain);},1000);
+function linkRemember(){try{if(LINK.code)sessionStorage.setItem('darts-link',JSON.stringify({code:LINK.code,role:LINK.role,pick:S.linkPick}));else sessionStorage.removeItem('darts-link');}catch(e){}}
 function linkJoin(code,role){
   if(!CLOUD.sb){LINK.status='Can’t reach the link service. Check the internet connection.';render();return;}
   linkLeave(true);
-  LINK.code=code;LINK.role=role;LINK.status='Connecting…';LINK.devices={};
+  LINK.code=code;LINK.role=role;LINK.status='Connecting…';LINK.devices={};linkRemember();
   const ch=CLOUD.sb.channel('darts-room-'+code,{config:{broadcast:{self:false},presence:{key:LINK.id}}});
   LINK.ch=ch;
   ch.on('presence',{event:'sync'},()=>{
     const st=ch.presenceState(),d={};
     Object.entries(st).forEach(([k,arr])=>{if(k!==LINK.id&&arr[0])d[k]=arr[0];});
+    const hadCam=role==='host'&&Object.values(LINK.devices).some(x=>x.role==='boardcam'),hadHost=role!=='host'&&!!LINK.hostId;
     LINK.devices=d;LINK.hostId=Object.keys(d).find(k=>d[k].role==='host')||(role==='host'?LINK.id:null);
+    if(role==='host'){const has=Object.values(d).some(x=>x.role==='boardcam');if(hadCam&&!has)toast('Board camera phone disconnected. Check it’s on and the app is open.',6000);if(!hadCam&&has&&S.screen==='game')toast('Board camera connected');}
+    else{if(hadHost&&!LINK.hostId)LINK.status='Main screen not connected. Waiting for it…';else if(LINK.hostId){LINK.status=role==='playercam'&&LINK.pc&&LINK.pc.connectionState==='connected'?'Live on the main screen':'Connected';}}
     if(role==='host')linkSendState(true);
     if(role==='playercam'&&LINK.hostId&&LINK.stream&&!LINK.pc)pcStartOffer();
     render();
   });
   ch.on('broadcast',{event:'state'},({payload})=>{if(role==='host')return;applyRemoteState(payload);});
-  ch.on('broadcast',{event:'dart'},({payload})=>{if(role==='host')hostDart(payload);});
-  ch.on('broadcast',{event:'takeout'},()=>{if(role==='host'&&S.screen==='game'&&S.cur.length&&!isBot(curP())){confirmVisit();render();}});
+  ch.on('broadcast',{event:'dart'},({payload})=>{if(role==='host')linkIn(payload,hostDart);});
+  ch.on('broadcast',{event:'ack'},({payload})=>{if(payload.to===LINK.id)LINK.out=LINK.out.filter(m=>m.seq!==payload.seq);});
+  ch.on('broadcast',{event:'takeout'},({payload})=>{if(role==='host')linkIn(payload,()=>{if(S.screen==='game'&&S.cur.length&&!isBot(curP())){confirmVisit();render();}});});
   ch.on('broadcast',{event:'want-state'},()=>{if(role==='host')linkSendState(true);});
   ch.on('broadcast',{event:'sig'},({payload})=>{if(payload.to===LINK.id)onSignal(payload);});
   ch.subscribe(st=>{
     if(st==='SUBSCRIBED'){ch.track({role,at:Date.now()});LINK.status=role==='host'?'Room open':'Connected';if(role!=='host')linkSend('want-state',{});render();}
-    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){LINK.status='Connection problem. Retrying…';render();}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
+      if(LINK.ch!==ch)return;
+      LINK.status='Connection lost. Reconnecting…';render();
+      clearTimeout(LINK.retryT);LINK.retryT=setTimeout(()=>{if(LINK.ch===ch&&LINK.code)linkJoin(LINK.code,LINK.role);},2500);
+    }
   });
 }
 function linkLeave(quiet){
-  try{LINK.ch&&CLOUD.sb.removeChannel(LINK.ch);}catch(e){}
+  if(!quiet){LINK.out=[];LINK.code=null;linkRemember();}
+  const oldCh=LINK.ch;LINK.ch=null;try{oldCh&&CLOUD.sb.removeChannel(oldCh);}catch(e){}
   Object.values(LINK.pcs).forEach(pc=>{try{pc.close();}catch(e){}});LINK.pcs={};
   try{LINK.pc&&LINK.pc.close();}catch(e){}LINK.pc=null;
   try{LINK.stream&&LINK.stream.getTracks().forEach(t=>t.stop());}catch(e){}LINK.stream=null;
@@ -1418,7 +1622,7 @@ function linkSendState(now){
   if(now||Date.now()-LINK.lastSent>300)go();else LINK.sendT=setTimeout(go,300);
 }
 function applyRemoteState(p){
-  if(!p)return;
+  if(!p)return;LINK.heardAt=Date.now();
   S.g=p.g;S.legs=p.legs||[];S.cur=p.cur||[];S.await=p.await;S.matchId=p.matchId;S.remoteScreen=p.screen;S.remoteWalk=p.walk;
   if(p.league&&!L)S.remoteLeague=p.league;
   if(LINK.role==='viewer')S.screen='viewer';
@@ -1487,7 +1691,7 @@ function viewLink(){
       <button class="tile t-friend" data-a="linkrole" data-v="playercam"${timg('t-friend')}><span class="tt">Player camera</span><span class="ts">A phone facing the thrower. Live video on the main screen.</span></button>
       <button class="tile t-recs" data-a="linkrole" data-v="viewer"${timg('t-recs')}><span class="tt">Watch the score</span><span class="ts">An iPad or phone showing the live scoreboard.</span></button>
     </div>
-    ${S.linkPick?`<div class="blk"><h3>Room code for ${({boardcam:'the board camera',playercam:'the player camera',viewer:'watching'})[S.linkPick]}</h3><form id="linkform" class="prow"><input id="lcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4-digit code" aria-label="Room code" autocomplete="off"><button class="ok" type="submit">Join</button></form><p class="note">The code is on the main screen once it opens a room.</p></div>`:''}
+    ${S.linkPick?`<div class="blk"><h3>Room code for ${({boardcam:'the board camera',playercam:'the player camera',viewer:'watching'})[S.linkPick]}</h3><form id="linkform" class="prow"><input id="lcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4-digit code" aria-label="Room code" autocomplete="off"><button class="ok" type="submit">Join</button></form><p class="note">The code is on the main screen once it opens a room.${S.linkPick==='boardcam'?' First time? <button class="ghost inl" data-a="nav" data-v="guide">See where to put the phone</button>':''}</p></div>`:''}
     ${LINK.status?`<p class="note">${esc(LINK.status)}</p>`:''}`;
   }
   return `${topBar('Link devices')}${homeNav()}<div class="setup home2">${body}</div>`;
@@ -1516,6 +1720,37 @@ function viewPlayerCam(){
     <div class="stat ${LINK.pc&&LINK.pc.connectionState==='connected'?'':'move'}"><i></i><span>${esc(LINK.status||'Starting camera…')}</span></div>
     <div class="cbtns" style="grid-template-columns:1fr 1fr"><button data-a="pflip">Switch camera</button><button data-a="pretry">Reconnect</button></div>
     <p class="note" style="margin:0 12px">Point this phone at the thrower with the board in shot. The main screen can show it full size under the scoreboard.</p></div>`;
+}
+
+
+/* ---------- phone camera setup guide ---------- */
+const GUIDE_SVG=`<svg viewBox="0 0 360 230" class="gsvg" role="img" aria-label="Seen from above: the board on the wall, the phone about a metre away and 45 degrees to one side, the thrower at the oche">
+  <rect x="0" y="0" width="360" height="14" fill="#2a2f3a"/><text x="180" y="11" fill="#9aa3b2" font-size="9" text-anchor="middle" font-family="system-ui">WALL</text>
+  <rect x="150" y="14" width="60" height="9" rx="2" fill="#e5323f"/><text x="180" y="36" fill="#fff" font-size="10" text-anchor="middle" font-family="system-ui" font-weight="700">BOARD</text>
+  <path d="M180 23 L180 205" stroke="#3a4150" stroke-dasharray="4 4"/>
+  <path d="M180 23 L84 119" stroke="#ffd23f" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M180 66 A43 43 0 0 0 150 53" fill="none" stroke="#ffd23f" stroke-width="1.5"/><text x="146" y="80" fill="#ffd23f" font-size="11" font-family="system-ui" font-weight="700">45°</text>
+  <g transform="translate(84 119) rotate(-45)"><rect x="-13" y="-7" width="26" height="14" rx="3" fill="#19d3c5"/><circle cx="0" cy="-3" r="2.5" fill="#0b0d12"/></g>
+  <text x="60" y="148" fill="#19d3c5" font-size="11" font-family="system-ui" font-weight="700">PHONE</text><text x="44" y="162" fill="#9aa3b2" font-size="9.5" font-family="system-ui">1–1.5 m from the board</text>
+  <rect x="150" y="196" width="60" height="5" fill="#9aa3b2"/><text x="180" y="219" fill="#9aa3b2" font-size="10" text-anchor="middle" font-family="system-ui">OCHE (2.37 m)</text>
+  <circle cx="232" cy="185" r="9" fill="#ff8a3d"/><text x="250" y="189" fill="#ff8a3d" font-size="10" font-family="system-ui" font-weight="700">THROWER</text>
+</svg>`;
+function viewGuide(){
+  const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li>`;
+  return `${topBar('Phone camera setup')}${homeNav()}<div class="setup home2">
+    <div class="blk"><h3>Where to put the phone</h3>${GUIDE_SVG}<p class="note">Seen from above. Off to the side means you never throw over the phone, and it sees each dart side-on, so the tip is easy to find.</p></div>
+    <div class="blk"><h3>Setup in 5 minutes</h3><ol class="gsteps">
+      ${step(1,'Mount it steady','A tripod or a clamp phone holder, in landscape. It must not move once it’s calibrated. If it gets nudged a little, the app re-aligns itself.')}
+      ${step(2,'About 45° to one side','1 to 1.5 m from the board, level with the bullseye. Not behind the oche, or the thrower blocks it.')}
+      ${step(3,'Fill the picture with the board','The whole board, including the numbers, should take up most of the picture. If the board looks small, move closer.')}
+      ${step(4,'Light it evenly','A ring light round the board is best. Avoid a bright window behind the board and lights that flicker.')}
+      ${step(5,'Plug it in','Camera scoring uses battery. Keep the phone on charge with the app open. The screen stays on by itself.')}
+      ${step(6,'Calibrate','Tap the outer edge of the double ring at 20, 6, 3 and 11. The app then lines the points up with your board automatically: check that the cyan lines sit on the wires.')}
+      ${step(7,'Throw a test visit','Throw three darts, check they read right, then pull them out: the visit counts when the darts come out. Tap any dart to correct it.')}
+    </ol></div>
+    <div class="blk"><h3>Using a phone as the camera for a laptop or TV</h3><p class="note">On the laptop, open <b>Link devices → Main screen</b>. On the phone, open the app, tap <b>Link devices → Board camera</b> and type the 4-digit code. A second phone can be the <b>Player camera</b>, facing the thrower.</p>
+      <div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="link">Link devices</button></div></div>
+  </div>`;
 }
 
 /* ---------- round robin: everyone plays everyone ---------- */
@@ -1720,6 +1955,16 @@ function viewAccount(){
   return `${topBar('Account')}${signedIn()||S.guest?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
 
+/* ---------- small messages and an error log (sent with Export test data) ---------- */
+const ERRKEY='darts-errors-v1';
+function logErr(where,e){try{const L=store.get(ERRKEY)||[];L.push({t:new Date().toISOString(),where,msg:String(e&&e.message||e).slice(0,300),stack:String(e&&e.stack||'').slice(0,600)});store.set(ERRKEY,L.slice(-40));}catch(x){}}
+window.addEventListener('error',e=>logErr('window',e.error||e.message));
+window.addEventListener('unhandledrejection',e=>logErr('promise',e.reason));
+function toast(msg,ms){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.textContent=msg;el.className='show';clearTimeout(el._t);el._t=setTimeout(()=>{el.className='';},ms||3500);
+}
 /* ---------- recordings saved inside the app (this device) ---------- */
 const CLIPS={db:null,list:[],loaded:false,err:''};
 function clipsDB(){return new Promise((res,rej)=>{if(CLIPS.db)return res(CLIPS.db);try{const r=indexedDB.open('darts-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>{CLIPS.db=r.result;res(r.result);};r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
@@ -2381,7 +2626,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recOn()?'■ Stop '+recTime():'● Record'}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recOn()?'■ Stop '+recTime():'● Record'}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
@@ -2404,10 +2649,10 @@ function statsTable(){
   }</tbody></table>`;
 }
 function overlay(){
-  const l=leg();
-  if(S.calib)return `<div class="calv"><header><h2>Calibrate board</h2><p id="calhint"></p></header>
+  const l=leg()||{winner:null,visits:[]};
+  if(S.calib)return `<div class="calv"><header><h2>Calibrate board</h2><p id="calhint"></p>${CV.src?'':'<p class="note">Not set up yet? Close this and see Settings → Phone camera setup guide.</p>'}</header>
     <div class="calbox">${CAL?'<canvas id="calc"></canvas>':`<p class="note" style="padding:20px">${CV.src?'':'Start the camera, or take a photo of the board first.'}</p>`}</div>
-    <footer><button data-a="calreset">Reset</button><button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button></footer></div>`;
+    <footer><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?'<button data-a="calauto">Auto-align</button>':''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button></footer></div>`;
   if(S.debug)return debugView();
   if(S.walk)return walkView();
   if(S.clip&&REC.blob)return clipView();
@@ -2473,8 +2718,15 @@ function drawDebug(){
 }
 
 function render(){
+  try{renderInner();}
+  catch(e){
+    logErr('render',e);
+    try{app.innerHTML=`<div class="top"><div class="brand num"><i></i>Darts<small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
+  }
+}
+function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!S.guest&&!['landing','account','link','viewer','boardcam','playercam'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
@@ -2538,6 +2790,8 @@ app.addEventListener('click',e=>{
     case 'go':startMatch();break;
     case 'nav':S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
+    case 'recover':S.menu=false;S.calib=false;S.debug=false;S.fix=null;S.walk=null;S.clip=false;S.screen=LINK.role&&LINK.role!=='host'?S.screen:'home';break;
+    case 'recoverx':location.reload();return;
     case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
     case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
@@ -2621,10 +2875,11 @@ app.addEventListener('click',e=>{
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
     case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[new File([c.blob],c.name,{type:c.blob.type})],title:'Darts',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
-    case 'confirm':if(LINK.role==='boardcam'){linkSend('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
-    case 'cmiss':if(LINK.role==='boardcam'){linkSend('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
+    case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
+    case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
     case 'calib':openCalib();break;
-    case 'calreset':if(CAL){CAL.pts=[];}break;
+    case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';}break;
+    case 'calauto':calAuto();drawCal();return;
     case 'calcancel':S.calib=false;CAL=null;break;
     case 'calsave':saveCal();break;
     case 'retrycam':startCamera();break;
@@ -2670,14 +2925,14 @@ window.addEventListener('resize',()=>{const w=isWide();if(S&&S.screen==='game'&&
 window.addEventListener('resize',()=>{if(S&&S.calib)drawCal();if(S&&S.screen==='stats')drawAvgChart();});
 
 function exportData(){
-  const blob=new Blob([JSON.stringify({app:'darts-autoscorer',exported:new Date().toString(),accuracy:CV.acc,samples:CV.samples})],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({app:'darts-autoscorer',exported:new Date().toString(),device:navigator.userAgent,camera:CV.src?{w:CV.src.w,h:CV.src.h,procW:CV.procW||640,locked:CV.locked||[],realigned:CV.realigned||0}:null,cal:CV.cal,accuracy:CV.acc,errors:store.get(ERRKEY)||[],samples:CV.samples})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='darts-test-data.json';
   document.body.appendChild(a);a.click();a.remove();
   const m=document.getElementById('exmsg');if(m)m.textContent='If no file appeared, open the app from your own web address to export.';
 }
 
 /* hook for other inputs: dartsApp.addDart(segment, multiplier) */
-window.dartsApp={addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
+window.dartsApp={link:{send:(e,p)=>linkSendReliable(e,p),info:()=>({code:LINK.code,role:LINK.role,out:LINK.out.length,devices:LINK.devices,status:LINK.status})},refineCal,addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
 
 function start(data){
   const saved=store.get(KEY);

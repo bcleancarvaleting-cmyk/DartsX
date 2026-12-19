@@ -1280,19 +1280,19 @@ function setupOpts(){
 const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
 const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
 const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
-const PAY_ON=false;   /* switch on once Stripe is connected: then an ended free month asks for £3.99/month */
-const PRICE='£3.99',PRICE_Y='£29.99';
+const PAY_ON=false;   /* switch on once Stripe is connected: then Pro sign-up goes live */
+const PRICE='£4.99',PRICE_Y='£49.99';
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const isPro=()=>{const s=CLOUD.sub;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
 const BETA=true;            /* while in beta: unlimited games for everyone */
 const FREE_GAMES=10;        /* after beta: free accounts get 10 games a month, Pro is unlimited */
-const proOK=()=>true;       /* every feature is free; only the number of games is limited after beta */
+const proOK=()=>BETA||isPro();   /* in beta everything is open; after beta the extras need Pro */
 const monthKey=()=>{const d=new Date();return 'darts-games-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+(CLOUD.user?CLOUD.user.id:'guest');};
 const gamesThisMonth=()=>store.get(monthKey())||0;
 const gamesLeft=()=>BETA||isPro()?Infinity:Math.max(0,FREE_GAMES-gamesThisMonth());
-const PRO_FREE_BOTS=5,FREE_CLIPS=5;
-function needPro(why){return false;}
-const planLabel=()=>{const s=CLOUD.sub||{};if(s.status==='lifetime')return 'Pro for life';if(s.status==='active')return 'Pro';if(BETA)return 'Beta: unlimited free games';const l=gamesLeft();return `Free plan: ${l} of ${FREE_GAMES} games left this month`;};
+const PRO_FREE_BOTS=10,FREE_CLIPS=5;   /* all bot levels are free */
+function needPro(why){if(proOK())return false;S.planWhy=why;S.screen='plan';return true;}
+const planLabel=()=>{const s=CLOUD.sub||{};if(s.status==='lifetime')return 'Pro for life';if(s.status==='active')return 'Pro';if(BETA)return 'Beta: everything unlocked';const l=gamesLeft();return `Free plan: ${l} of ${FREE_GAMES} games left this month`;};
 const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return null;return Math.max(0,Math.ceil((new Date(s.trial_ends_at)-Date.now())/864e5));};
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
@@ -1779,7 +1779,7 @@ const IC={
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
 };
-const proTag=()=>'';
+const proTag=()=>proOK()?'':'<span class="protag">Pro</span>';
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const NAVGROUP={profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
@@ -1800,7 +1800,7 @@ function viewLanding(){
       <div class="lh-in"><small>Your board. Your broadcast.</small><h1 class="num">Camera scoring<br>like on TV</h1>
       <p>Point a phone at your dartboard and every dart is scored for you. Sky-style scoreboard, a darts caller, walk-ons, bots, leagues and recordings you can share.</p>
       <div class="lcta"><button class="go" data-a="goreg">Create free account</button><button data-a="nav" data-v="account">Log in</button></div>
-      <p class="lprice">${BETA?'Free while we’re in beta: unlimited games, no card needed.':`Free to play: ${FREE_GAMES} games a month with full stats. Pro is unlimited for ${PRICE} a month.`}</p></div>
+      <p class="lprice">${BETA?'Everything is free while we’re in beta. No card needed.':`Free to play the basics. Pro unlocks everything for ${PRICE} a month.`}</p></div>
       ${boardSvg}
     </section>
     <div class="lfeat">
@@ -2175,16 +2175,16 @@ function viewAdmin(){
 }
 function viewPlan(){
   const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime';
-  const F=[['Camera auto-scoring and manual scoring',1,1],['Every game mode: bots, friends, leagues, round robins, practice',1,1],['Phone on the board, TV as the scoreboard, player camera',1,1],['Full stats and your public profile',1,1],['Recordings and highlight clips',1,1],['Games',`${FREE_GAMES} a month`,'Unlimited']];
+  const F=[['Camera auto-scoring and manual scoring',1,1],['Play bots and friends at one board',1,1],['Solo 501 practice',1,1],['Public profile',1,1],['Stats','Last 30 days','All time, heat map and trends'],['Games',`${FREE_GAMES} a month`,'Unlimited'],['Leagues and round robins',0,1],['Checkout practice',0,1],['TV as the scoreboard, phone on the board, iPads and player camera',0,1],['Full-match recordings and highlight clips',0,1],['Caller calls your name',0,1]];
   const cell=v=>v===1?'<span class="yes" aria-label="Included">✓</span>':v===0?'<span class="no" aria-label="Not included">–</span>':`<span class="txt">${v}</span>`;
   return `${topBar('Plans')}${homeNav()}<div class="setup home2 shell-page">
     ${S.planWhy?`<div class="amsg">${esc(S.planWhy)}</div>`:''}
-    ${BETA?`<div class="betabox"><span class="betatag">Beta</span><div><b>Unlimited games for everyone while we’re in beta</b><p class="note">Thanks for helping us test Auto Oche. When beta ends, the Free plan keeps ${FREE_GAMES} games a month, and Pro is unlimited.</p></div></div>`:''}
+    ${BETA?`<div class="betabox"><span class="betatag">Beta</span><div><b>Everything is open while we’re in beta</b><p class="note">Thanks for helping us test Auto Oche. Every Pro feature and unlimited games are free during beta. When beta ends, Free keeps the basics and Pro has it all.</p></div></div>`:''}
     <section class="plans">
-      <div class="plancard ${!pro?'cur':''}"><h3>Free</h3><p class="price"><b class="num">£0</b></p><p class="note">${FREE_GAMES} games a month, with every mode and full stats.</p>${!pro?'<span class="curtag">Your plan</span>':''}</div>
-      <div class="plancard pro ${pro?'cur':''}"><h3>Pro</h3><p class="price"><b class="num">${PRICE}</b><span>a month</span></p><p class="note">or ${PRICE_Y} a year, which saves 37%. Unlimited games.</p>
+      <div class="plancard ${!pro?'cur':''}"><h3>Free</h3><p class="price"><b class="num">£0</b></p><p class="note">The basics: camera scoring against bots and friends, ${FREE_GAMES} games a month.</p>${!pro?'<span class="curtag">Your plan</span>':''}</div>
+      <div class="plancard pro ${pro?'cur':''}"><h3>Pro</h3><p class="price"><b class="num">${PRICE}</b><span>a month</span></p><p class="note">or ${PRICE_Y} a year, which saves 17%. Everything in Auto Oche, unlimited.</p>
         ${s.status==='lifetime'?'<span class="curtag">Pro for life</span>':s.status==='active'?'<span class="curtag">Your plan</span>':''}
-        ${pro?'':`<div class="row" style="margin-top:12px"><button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'}>${PAY_ON?'Go Pro':BETA?'Not needed during beta':'Pro sign-up opens soon'}</button></div>`}</div>
+        ${pro?'':`<div class="row" style="margin-top:12px"><button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'}>${PAY_ON?'Go Pro':BETA?'Everything is open during beta':'Pro sign-up opens soon'}</button></div>`}</div>
     </section>
     <section class="blk"><h3>What you get</h3><div class="cmp" role="table">
       <div class="cmprow head" role="row"><span></span><span>Free</span><span>Pro</span></div>
@@ -3048,6 +3048,7 @@ function visitHighlight(lg,v){
 }
 function autoRec(){
   if(LINK.role&&LINK.role!=='host')return;
+  if(!proOK())return;
   const live=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training;
   const camOn=(S.mode==='cam'&&CV.src&&CV.src.kind==='live')||linkBoardCam()||linkPlayerCam();
   const on=autoRecOn()&&live&&camOn&&!S.walk,over=live&&matchWinner()>=0;
@@ -3436,7 +3437,7 @@ app.addEventListener('click',e=>{
     case 'rrplay':rrPlay(+v);break;
     case 'rrback':rrSave();cancelBot();S.screen='rr';break;
     case 'rrleave':S.menu=false;cancelBot();S.screen='rr';break;
-    case 'linkhost':linkJoin(String(1000+Math.floor(Math.random()*9000)),'host');S.screen='link';break;
+    case 'linkhost':if(needPro('Linking a TV, phones and iPads is part of Pro.'))break;linkJoin(String(1000+Math.floor(Math.random()*9000)),'host');S.screen='link';break;
     case 'linkrole':if(v==='playercam'&&needPro('The player camera is part of Pro.'))break;S.linkPick=v;setTimeout(()=>document.getElementById('lcode')?.focus(),50);break;
     case 'linkleave':{const was=LINK.role;linkLeave();S.screen='home';S.linkPick=null;if(was&&was!=='host'){S.legs=[];S.cur=[];S.g=null;S.await=false;}break;}
     case 'pview':S.view=S.view==='board'?'player':'board';break;
@@ -3447,7 +3448,7 @@ app.addEventListener('click',e=>{
     case 'setlegs':S.cfg.setLegs=+v;break;
     case 'fs':toggleFS();return;
     case 'install':if(INSTALL.ev){INSTALL.ev.prompt();INSTALL.ev.userChoice.finally(()=>{INSTALL.ev=null;render();});}return;
-    case 'rec':if(REC.man)stopRec();else startRec();break;
+    case 'rec':if(REC.man)stopRec();else if(!needPro('Recordings and highlight clips are part of Pro.'))startRec();break;
     case 'clipclose':S.clip=false;break;
     case 'calclear':CV.cal=null;store.set(CALKEY,null);buildMask();b.textContent='Calibration cleared';return;
     case 'lplayh':if(needPro('Leagues are part of Pro.'))break;playLeague();break;

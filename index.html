@@ -223,6 +223,57 @@ button:disabled{opacity:.3}
 .kv b,.hero4 b,.big b{font-family:var(--fn);font-weight:800}
 .pan .pn{font-weight:800}
 </style>
+
+<style>
+#app:has(.tv){height:100vh;height:100dvh;overflow:hidden}
+.tv{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,27vw,470px)}
+.stage{position:relative;background:#000;display:grid;place-items:center;overflow:hidden;min-height:0;container-type:size}
+.stage .camwrap{border:0!important;border-radius:0!important;margin:0}
+.stage .camempty{width:100%;height:100%;border-radius:0;border:0;aspect-ratio:auto}
+.bstage{width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(60% 65% at 50% 42%,#1e2b38,#06080a)}
+.bstage svg{height:88cqh;width:auto;max-width:90cqw;filter:drop-shadow(0 20px 50px rgba(0,0,0,.7))}
+#app .stage .bug.sky{position:absolute!important;left:22px!important;right:auto!important;bottom:22px!important;top:auto!important;width:min(780px,calc(100% - 44px))!important;margin:0;z-index:4}
+#app .stage .sk-main{border-radius:10px}
+.side{overflow-y:auto;min-height:0;padding:12px 14px 14px;display:grid;align-content:start;gap:10px;border-left:1px solid var(--line);background:var(--bg)}
+.side .pans{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+.side .pan{padding:8px 10px 6px;opacity:.7}
+.side .pan.on{opacity:1}.side .pan.on::after{display:none}
+.side .pan .ph{gap:6px}.side .pan .av{width:24px;height:24px;font-size:11px}.side .pan .pn{font-size:14px}.side .pan .lg{min-width:22px;height:22px;font-size:15px}
+.side .pan .pr{font-size:clamp(40px,3.6vw,64px)!important;margin:2px 0}
+.side .pan dl{font-size:11.5px}.side .pan dd{font-size:14px}
+.side .turn{margin:0;font-size:22px;text-align:left}
+.side .slots{margin:0;gap:5px}.side .dc .bd{min-height:54px;padding:4px}.side .dc .bd svg{width:min(100%,56px)}.side .dc .lb{font-size:20px;min-height:30px}.side .vt2{width:60px;font-size:28px}
+.side .tabs{margin:0}
+.side .pad,.side .campad{padding:0;margin:0}
+.side .grid{gap:5px}.side .grid button{min-height:44px;font-size:21px}.side .mods button{min-height:38px;font-size:16px}
+.side .k3 button{min-height:46px;font-size:24px}.side .quick button{min-height:36px}.side .typed{font-size:36px;min-height:44px}
+.side .stat,.side .camsel,.side .cbtns,.side .snapbtn{margin:0!important}
+.side .cbtns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.botmsg{margin:0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--dim)}.botmsg b{color:var(--ink)}
+</style>
+
+<style>
+/* scoreboard over the picture scales with the screen, so laptop and TV look identical */
+#app .stage .bug.sky{width:min(54cqw,112cqh)!important;align-items:end;left:3cqh!important;bottom:3cqh!important}
+#app .stage .sk-head{grid-template-columns:minmax(0,1fr) 8cqh 13cqh;font-size:2.9cqh;padding:1.1cqh 1.6cqh}
+#app .stage .sk-body{grid-template-columns:minmax(0,1fr) 21cqh}
+#app .stage .sk-r{grid-template-columns:8cqh 13cqh;height:7.4cqh}
+#app .stage .sk-n{height:7.4cqh;padding:0 1.4cqh 0 .8cqh}
+#app .stage .sk-n b{font-size:4cqh}#app .stage .sk-n small{font-size:2.3cqh}#app .stage .sk-n em{width:3.6cqh;height:2.4cqh}
+#app .stage .sk-r b{font-size:5cqh}#app .stage .sk-r span{font-size:4.3cqh}
+#app .stage .sk-foot{font-size:2.3cqh;padding:.8cqh 1.6cqh}#app .stage .sk-brand{font-size:2cqh}
+#app .stage .sk-tabs{padding:0;gap:0;align-self:end;margin-bottom:calc(4.2cqh + 2px)}
+#app .stage .sk-tab{font-size:2.9cqh;min-height:6.6cqh;margin:.4cqh 0;padding:0 1.4cqh}
+#app .stage .bug.sky{box-shadow:none!important;overflow:visible!important;border-radius:0!important;background:transparent!important}
+#app .stage .sk-main{box-shadow:0 12px 40px rgba(0,0,0,.65)}
+.side .pan .av.b{width:auto;padding:0 5px;font-size:10px}
+.side .turn{font-size:clamp(17px,1.6vw,24px)}
+</style>
+
+<style>
+.recb{color:#fff}.recb.on{background:var(--red);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,46,77,.25)}}
+</style>
 </head>
 <body>
 <div id="app"><p style="padding:24px">Loading scorer…</p></div>
@@ -867,6 +918,7 @@ function saveSample(sc,det){
   return id;
 }
 function showFlash(t,m){
+  REC.flash={text:t,color:m===3?'#19d3c5':m===2?'#ff5c74':'#fff',t:performance.now()};
   CV.flash.textContent=t;
   CV.flash.style.color=m===3?'#19d3c5':m===2?'#ff5c74':'#fff';
   CV.flash.classList.add('show');
@@ -1276,6 +1328,8 @@ const SND=Object.assign({fx:true,caller:true,myStyle:0},store.get(SKEY)||{});
 const STYLES=['Stadium rock','Disco','Big brass','Arcade'];
 let AC=null,NB=null,walkBus=null;
 function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
+let OUTN=null;
+function aout(c){if(!OUTN){OUTN=c.createGain();OUTN.connect(c.destination);}return OUTN;}
 function nbuf(c){if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NB;}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);}
 function osc(c,out,type,f,t,dur,vol,f2,filt){
@@ -1313,7 +1367,7 @@ function playWalkOn_(name,style){
   const c=ac();if(!c||!SND.fx)return;
   stopWalkOn();
   const r=rng32(hashStr(name)),st=style==null?Math.floor(r()*4):style;
-  const bus=c.createGain(),comp=c.createDynamicsCompressor();bus.gain.value=.8;bus.connect(comp);comp.connect(c.destination);walkBus=bus;
+  const bus=c.createGain(),comp=c.createDynamicsCompressor();bus.gain.value=.8;bus.connect(comp);comp.connect(aout(c));walkBus=bus;
   const bpm=[136,120,126,144][st]+Math.floor(r()*8),q=60/bpm,t0=c.currentTime+.1;
   const root=[45,47,48,50,43][Math.floor(r()*5)],minor=st===0?r()<.6:r()<.3;
   const sc=minor?[0,3,5,7,10,12,15]:[0,2,4,7,9,12,14];
@@ -1345,7 +1399,7 @@ function playWalkOn_(name,style){
 }
 function cheer(size){
   try{const c=ac();if(!c||!SND.fx)return;
-  const g=c.createGain();g.gain.value=.9;g.connect(c.destination);
+  const g=c.createGain();g.gain.value=.9;g.connect(aout(c));
   crowd(c,g,c.currentTime+.05,size>1?3.2:2.2,size>1?.45:.3);}catch(e){}
 }
 let voices=[];
@@ -1363,6 +1417,7 @@ function say(text,o){
 const spoken=n=>String(n).replace(/'/g,', ').replace(/\s+bot$/i,'');
 const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth'];
 function celebrate(big,small,col){
+  REC.flash={text:big,color:col||'#ffd23f',big:true,t:performance.now()};
   if(!SND.fx&&!SND.caller&&big!=='180')return;
   const el=document.createElement('div');el.className='celeb';
   el.innerHTML=`<b style="color:${col||'var(--yellow)'}">${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`+[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;background:${['#ff2e4d','#ffd23f','#19d3c5','#2f8cff','#8b5cf6'][Math.floor(Math.random()*5)]};animation-delay:${(Math.random()*.4).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)"></i>`).join('');
@@ -1404,6 +1459,88 @@ function walkView(){
     <div class="row">${me?'':'<button data-a="walkme">Your walk-on</button>'}<button class="go" data-a="walkgo">Game on!</button></div>
     ${!SND.fx&&!SND.caller?'<p class="note">Sound is off. Turn it on in the menu.</p>':''}
   </div></div>`;
+}
+
+
+/* ---------- broadcast recording: picture + scoreboard + crowd, saved as a video ---------- */
+const REC={mr:null,chunks:[],cv:null,cx:null,t0:0,timer:null,flash:null,boardKey:'',boardImg:null,mime:'',blob:null,url:''};
+function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;}catch(e){}return'';}
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
+function drawBugCanvas(x,W,H){
+  if(!S.g||!S.legs.length)return;
+  const k=H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",sans-serif';
+  const rowH=50*k,headH=34*k,footH=28*k,w=Math.min(W*.55,640*k),numW=170*k,X=22*k+ (S.g.names.some((_,i)=>routeFor(i))?120*k:0);
+  const Y=H-22*k-headH-rowH*n-footH;
+  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=24*k;rr(x,X,Y,w,headH+rowH*n+footH,8*k);x.fillStyle='#12151b';x.fill();x.restore();
+  x.save();rr(x,X,Y,w,headH+rowH*n+footH,8*k);x.clip();
+  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#7b2ff7');g.addColorStop(.15,'#4a1fb8');g.addColorStop(.35,'#161a22');g.addColorStop(.65,'#161a22');g.addColorStop(.87,'#1f6dff');g.addColorStop(1,'#7b2ff7');
+  x.fillStyle=g;x.fillRect(X,Y,w,headH);
+  const lg=S.g.league&&L?L:null,head=`${lg?`Round ${S.g.league.round+1} – `:''}${S.g.first===1?'Single leg':'First to '+S.g.first}`;
+  x.fillStyle='#f0f3f8';x.font=`500 ${18*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+12*k,Y+headH/2);
+  x.textAlign='center';x.fillText('Legs',X+w-numW+30*k,Y+headH/2);
+  S.g.names.forEach((nm,i)=>{
+    const ry=Y+headH+i*rowH,lgr=x.createLinearGradient(0,ry,0,ry+rowH);lgr.addColorStop(0,'#f4f6fa');lgr.addColorStop(1,'#dde3ec');
+    x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);x.fillStyle='#1b1f27';x.fillRect(X+w-numW,ry,numW,rowH);
+    x.fillStyle='#b9c1cd';if(i)x.fillRect(X,ry,w-numW,1);x.fillStyle='#2e3540';if(i)x.fillRect(X+w-numW,ry,numW,1);
+    if(i===p){x.fillStyle='#8b2ff7';x.beginPath();x.moveTo(X+8*k,ry+rowH/2-7*k);x.lineTo(X+18*k,ry+rowH/2);x.lineTo(X+8*k,ry+rowH/2+7*k);x.fill();}
+    const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm;
+    x.fillStyle='#111';x.textAlign='left';x.font=`800 ${26*k}px ${F}`;x.fillText(show,X+24*k,ry+rowH/2+1);
+    x.fillStyle=PCOL[i];x.fillRect(X+w-numW-46*k,ry+rowH/2-9*k,30*k,18*k);
+    const rem=i===p?remOf(i)-curSum():remOf(i);
+    x.textAlign='center';x.fillStyle='#fff';x.font=`600 ${28*k}px ${F}`;x.fillText(String(legsWon(i)),X+w-numW+30*k,ry+rowH/2+1);
+    x.fillStyle='#7fe3ee';x.font=`800 ${32*k}px ${F}`;x.fillText(String(rem),X+w-numW+115*k,ry+rowH/2+1);
+  });
+  x.fillStyle='#12151b';x.fillRect(X,Y+headH+rowH*n,w,footH);
+  const foot=lg?`${DIVS[L.div].name} · Season ${L.season}`:`${S.g.start} · ${S.g.dbl?'double out':'straight out'} · Leg ${S.legs.length}`;
+  x.fillStyle='#e6ebf2';x.textAlign='left';x.font=`500 ${15*k}px ${F}`;x.fillText(foot,X+12*k,Y+headH+rowH*n+footH/2);
+  x.fillStyle='#fff';rr(x,X+w-80*k,Y+headH+rowH*n+5*k,68*k,footH-10*k,3*k);x.fill();x.fillStyle='#111';x.textAlign='center';x.font=`800 ${13*k}px ${F}`;x.fillText('DARTS',X+w-46*k,Y+headH+rowH*n+footH/2+1);
+  x.restore();
+  /* checkout tabs sit outside the box, to its left */
+  S.g.names.forEach((_,i)=>{const r=routeFor(i);if(!r)return;const ry=Y+headH+i*rowH;x.font=`700 ${17*k}px ${F}`;const tw=x.measureText(r).width+20*k;
+    rr(x,X-tw,ry+5*k,tw+6*k,rowH-10*k,6*k);x.fillStyle=i===p?'rgba(32,38,50,.96)':'rgba(20,24,31,.9)';x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText(r,X-tw/2,ry+rowH/2+1);});
+}
+function recFrame(){
+  const c=REC.cv,x=REC.cx,W=c.width,H=c.height;
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  const el=CV.src&&S.mode==='cam'?CV.src.el:null;
+  if(el&&(el.videoWidth||el.naturalWidth)){const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight,sc=Math.min(W/sw,H/sh);x.drawImage(el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);}
+  else{
+    const key=JSON.stringify(S.cur.map(d=>[d.s,d.m,d.bx|0,d.by|0]));
+    if(key!==REC.boardKey){REC.boardKey=key;const im=new Image();im.onload=()=>{REC.boardImg=im;};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(miniBoard(null,S.cur.map(dartPos)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" '));}
+    const gr=x.createRadialGradient(W/2,H*.42,0,W/2,H*.42,H*.8);gr.addColorStop(0,'#1e2b38');gr.addColorStop(1,'#06080a');x.fillStyle=gr;x.fillRect(0,0,W,H);
+    if(REC.boardImg){const sz=H*.88;x.drawImage(REC.boardImg,(W-sz)/2,(H-sz)/2,sz,sz);}
+  }
+  drawBugCanvas(x,W,H);
+  const f=REC.flash;
+  if(f&&performance.now()-f.t<1600){const a=Math.min(1,(1600-(performance.now()-f.t))/300);x.save();x.globalAlpha=a;x.font=`900 ${f.big?H*.28:H*.12}px "Nunito Sans",sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    if(!f.big){const tw=x.measureText(f.text).width+H*.05;x.fillStyle='rgba(0,0,0,.65)';rr(x,W/2-tw/2,H/2-H*.08,tw,H*.16,H*.02);x.fill();}
+    x.fillStyle=f.color||'#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;x.fillText(f.text,W/2,f.big?H*.42:H/2);x.restore();}
+  x.fillStyle='rgba(255,255,255,.85)';x.font=`800 ${H*.025}px "Nunito Sans",sans-serif`;x.textAlign='right';x.textBaseline='top';x.fillText('DARTS',W-H*.03,H*.03);
+}
+function startRec(){
+  const mime=recMime();
+  if(!mime||!HTMLCanvasElement.prototype.captureStream){setStatus('This browser can’t record video. Use Chrome or Edge on the laptop.','err');return;}
+  REC.cv=document.createElement('canvas');REC.cv.width=1280;REC.cv.height=720;REC.cx=REC.cv.getContext('2d');
+  const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];
+  try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;tracks.push(...d.stream.getAudioTracks());}}catch(e){}
+  REC.chunks=[];REC.mime=mime;
+  REC.mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:5e6});
+  REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data);};
+  REC.mr.onstop=()=>{REC.blob=new Blob(REC.chunks,{type:mime.split(';')[0]});if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(REC.blob);S.clip=true;render();};
+  REC.mr.start(1000);REC.t0=Date.now();
+  const loop=()=>{if(!REC.mr||REC.mr.state!=='recording')return;try{recFrame();}catch(e){}REC.raf=setTimeout(loop,33);};loop();
+  REC.timer=setInterval(()=>{const b=document.querySelector('[data-a=rec]');if(b)b.textContent='■ Stop '+recTime();},500);
+}
+const recTime=()=>{const t=Math.floor((Date.now()-REC.t0)/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;};
+function stopRec(){if(!REC.mr)return;clearInterval(REC.timer);clearTimeout(REC.raf);try{REC.mr.stop();}catch(e){}try{if(REC.adest&&OUTN)OUTN.disconnect(REC.adest);}catch(e){}REC.mr=null;}
+const recOn=()=>!!(REC.mr&&REC.mr.state==='recording');
+function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `darts-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
+function clipView(){
+  const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([REC.blob],clipName(),{type:REC.blob.type})]}));}catch(e){return false;}})();
+  return `<div class="ov"><div class="card"><h2>Clip ready</h2><video src="${REC.url}" controls playsinline style="width:100%;border-radius:10px;background:#000"></video>
+    <p class="note">${(REC.blob.size/1048576).toFixed(1)} MB · ${REC.mime.includes('mp4')?'MP4':'WebM'} video with the scoreboard and crowd. The caller's voice isn’t included.</p>
+    <div class="row"><a class="btn go" href="${REC.url}" download="${clipName()}" style="flex:1 1 140px;display:grid;place-items:center;text-decoration:none">Save video</a>${canShare?'<button data-a="clipshare">Share</button>':''}<button data-a="clipclose">Done</button></div>
+    <p class="note" id="clipmsg"></p></div></div>`;
 }
 
 /* ---------- bot turns ---------- */
@@ -1502,11 +1639,16 @@ function dartPad(prefix,mult){
     <button class="alt" data-a="${prefix}dart" data-v="0">Miss</button>
     ${prefix?`<button class="alt" data-a="fixdel" style="grid-column:span 2">Remove dart</button>`:`<button class="alt" data-a="undo" style="grid-column:span 2">Undo</button>`}</div>`;
 }
-function camPad(){
+const isWide=()=>matchMedia('(min-width:1000px) and (orientation:landscape)').matches;
+function camView(stage){
+  if(!CV.src)return `<div class="camempty">${CV.err?esc(CV.err):'Opening camera…'}</div>`;
+  const ar=CV.src.w/CV.src.h;
+  return stage?`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100cqw,calc(100cqh * ${ar.toFixed(4)}))"></div>`
+    :`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100%,calc(46vh * ${ar.toFixed(3)}))"></div>`;
+}
+function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
-  let view;
-  if(CV.src){const ar=CV.src.w/CV.src.h;view=`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100%,calc(46vh * ${ar.toFixed(3)}))"></div>`;}
-  else view=`<div class="camempty">${CV.err?esc(CV.err):'Opening camera…'}</div>`;
+  const view=noView?'':camView(false);
   const accTxt=CV.acc.n?`${Math.round((CV.acc.n-CV.acc.c)/CV.acc.n*100)}% (${CV.acc.n-CV.acc.c}/${CV.acc.n})`:'–';
   return `<div class="campad">${view}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${accTxt}</b></div>
@@ -1531,8 +1673,15 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recOn()?'■ Stop '+recTime():'● Record'}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
+  if(isWide()){
+    /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
+    const stage=S.mode==='cam'?camView(true):`<div class="bstage">${miniBoard(null,S.cur.map(dartPos))}</div>`;
+    const turnW=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
+    const ctrl=S.mode==='cam'?camPad(true):isBot(p)?`<p class="botmsg"><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p>`:pad;
+    return `${top}<div class="tv"><div class="stage">${stage}${bug()}</div><div class="side">${turnW}${panels()}${slotsHtml()}${S.mode==='cam'?ctrl+tabs:tabs+ctrl}</div></div>${overlay()}`;
+  }
   const turn=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
   const match=`<div class="match">${S.g.first===1?'Single leg':'First to '+S.g.first+' legs'} · Leg ${S.legs.length}</div>`;
   const board=`<div class="tvboard">${miniBoard(null,S.cur.map(dartPos))}</div>`;
@@ -1553,6 +1702,7 @@ function overlay(){
     <footer><button data-a="calreset">Reset</button><button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button></footer></div>`;
   if(S.debug)return debugView();
   if(S.walk)return walkView();
+  if(S.clip&&REC.blob)return clipView();
   if(S.fix!=null){const d=S.cur[S.fix];return `<div class="ov"><div class="card"><h2>Correct dart ${S.fix+1}</h2><p class="note">Camera read <b style="color:var(--yellow)">${d?label(d):''}</b>. Tap what it really was.</p>${dartPad('fix',S.fixMult)}<div class="row"><button data-a="fixclose">Cancel</button></div></div></div>`;}
   if(S.menu)return `<div class="ov"><div class="card"><h2>Match stats</h2>${statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
@@ -1643,6 +1793,9 @@ app.addEventListener('click',e=>{
     case 'go':startMatch();break;
     case 'nav':S.screen=v;break;
     case 'fs':toggleFS();return;
+    case 'rec':if(recOn())stopRec();else{startRec();}break;
+    case 'clipclose':S.clip=false;break;
+    case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts'}).catch(()=>{});return;}
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
     case 'caller':SND.caller=!SND.caller;store.set(SKEY,SND);if(!SND.caller)try{speechSynthesis.cancel()}catch(e){}else say('Caller on');break;
     case 'walkme':startWalk(1);break;
@@ -1718,6 +1871,8 @@ document.addEventListener('fullscreenchange',()=>{if(S)render();});
 document.addEventListener('keydown',e=>{
   if(e.key&&e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))toggleFS();
 });
+let wasWide=null;
+window.addEventListener('resize',()=>{const w=isWide();if(S&&S.screen==='game'&&wasWide!==null&&w!==wasWide)render();wasWide=w;});
 window.addEventListener('resize',()=>{if(S&&S.calib)drawCal();if(S&&S.screen==='stats')drawAvgChart();});
 
 function exportData(){
@@ -1728,7 +1883,7 @@ function exportData(){
 }
 
 /* hook for other inputs: dartsApp.addDart(segment, multiplier) */
-window.dartsApp={addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
+window.dartsApp={addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
 
 function start(data){
   const saved=store.get(KEY);
@@ -1737,7 +1892,7 @@ function start(data){
   if(S.cfg.botLv==null){S.cfg.botLv=5;S.cfg.vsBot=false;}
   if(!S.g&&S.legs&&S.legs.length)S.g={names:S.cfg.friends.slice(),bots:{},start:S.cfg.start,dbl:S.cfg.dbl,first:S.cfg.first};
   if(S.screen==='game'&&!S.g)S.screen='setup';
-  Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null});
+  Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
   if(S.mode==='cam'&&S.screen==='game')startCamera();
   render();
 }

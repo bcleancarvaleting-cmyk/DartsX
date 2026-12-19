@@ -457,6 +457,19 @@ button:disabled{opacity:.3}
 </style>
 
 <style id="polish">
+.cllist{display:grid;gap:10px}
+.clrow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.climg{padding:0;border:0;background:#000;border-radius:8px;overflow:hidden;min-height:0;cursor:zoom-in}
+.climg img{display:block;width:100%;height:auto}
+.climg.none{display:grid;place-items:center;height:84px;color:var(--dim);font-size:12px;cursor:default}
+.clhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.clhead small{color:var(--dim)}
+.cltxt p{margin:0;font-size:14px;line-height:1.45}
+.cltag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#2a2f3a}
+.cltag.good{background:rgba(31,191,85,.18);color:#5fe08d}.cltag.warn{background:rgba(255,210,63,.15);color:#ffd23f}.cltag.bad{background:rgba(229,22,31,.18);color:#ff6b72}.cltag.info{background:rgba(63,169,245,.15);color:#7cc4ff}
+.climgbig{max-width:min(96vw,900px)}.climgbig img{width:100%;border-radius:8px}
+@media(max-width:600px){.clrow{grid-template-columns:96px 1fr}}
+
 /* ===== polished app shell (home, play, stats, profile, admin). Match screens keep their broadcast look. ===== */
 body.pol{--bg:#0D1218;--panel:#141B24;--panel2:#1B2430;--line:#26313F;--ink:#EDF1F6;--dim:#8D99A9;--red:#E3283E;--green:#17A862;--yellow:#F5B83D;--cyan:#3FB8D6;--fu:"Archivo","Segoe UI",system-ui,sans-serif;background:#0D1218}
 body.pol #app{max-width:none;background:var(--bg);font-family:var(--fu);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -1217,6 +1230,148 @@ function estShift(a,b,W,H,mask){
   for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){if(!dx&&!dy)continue;const v=sad(dx,dy);if(v<best[2])best=[dx,dy,v];}
   return{dx:best[0],dy:best[1],gain:s0>0?1-best[2]/s0:0,s0};
 }
+
+/* 3x3 helpers */
+function m3mul(a,b){const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return r;}
+function m3inv(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(!det)return null;
+  const r=[A,-(b*i-c*h),b*f-c*e,B,a*i-c*g,-(a*f-c*d),C,-(a*h-b*g),a*e-b*d].map(v=>v/det);return r.map(v=>v/r[8]);}
+/* Fit image->board mapping to observations directly: ring edges must sit at their radius, wire points on their wire.
+   obs: [kind(0 ring,1 wire), x, y, value(radius mm or angle deg)]. Robust (Huber) Gauss-Newton. */
+function calFit(obs,Hib){
+  const res=(D,o)=>{const H=m3mul(D,Hib),w=H[6]*o[1]+H[7]*o[2]+H[8],bx=(H[0]*o[1]+H[1]*o[2]+H[2])/w,by=(H[3]*o[1]+H[4]*o[2]+H[5])/w,r=Math.hypot(bx,by);
+    if(o[0]===0)return r-o[3];
+    const a=Math.atan2(bx,by)*180/Math.PI;let da=((a-o[3])%360+540)%360-180;return da*Math.PI/180*r;};
+  const EPS=[1e-4,1e-4,1e-2,1e-4,1e-4,1e-2,1e-6,1e-6];
+  let D=[1,0,0,0,1,0,0,0,1],lam=1e-3,rms=0,cur=null;
+  const all=D=>obs.map(o=>res(D,o));
+  for(let it=0;it<12;it++){
+    const r0=all(D);const sr=r0.map(Math.abs).sort((a,b)=>a-b),med=sr[sr.length>>1]||1,c=Math.max(.6,1.5*med);
+    const w=r0.map(v=>Math.abs(v)<=c?1:c/Math.abs(v));
+    const cost=Dm=>{const r=all(Dm);let s=0;for(let i=0;i<r.length;i++){const a=Math.abs(r[i]);s+=a<=c?a*a:2*c*a-c*c;}return s;};
+    const J=[];for(let p=0;p<8;p++){const Dp=D.slice();Dp[p]+=EPS[p];const rp=all(Dp);J.push(rp.map((v,i)=>(v-r0[i])/EPS[p]));}
+    const A=Array.from({length:8},()=>new Float64Array(8)),g=new Float64Array(8);
+    for(let i=0;i<r0.length;i++){for(let p=0;p<8;p++){const jp=J[p][i]*w[i];g[p]+=jp*r0[i];for(let q=p;q<8;q++)A[p][q]+=jp*J[q][i];}}
+    for(let p=0;p<8;p++)for(let q=0;q<p;q++)A[p][q]=A[q][p];
+    const c0=cost(D);let improved=false;
+    for(let tries=0;tries<6;tries++){
+      const Ad=A.map((row,p)=>{const r=Array.from(row);r[p]*=1+lam;return r;}),b=Array.from(g).map(v=>-v);
+      /* solve Ad x = b */
+      const n=8,Mx=Ad.map((r,i)=>r.concat([b[i]]));let ok=true;
+      for(let col=0;col<n;col++){let pv=col;for(let r=col+1;r<n;r++)if(Math.abs(Mx[r][col])>Math.abs(Mx[pv][col]))pv=r;[Mx[col],Mx[pv]]=[Mx[pv],Mx[col]];if(Math.abs(Mx[col][col])<1e-18){ok=false;break;}
+        for(let r=0;r<n;r++){if(r===col)continue;const f=Mx[r][col]/Mx[col][col];for(let k=col;k<=n;k++)Mx[r][k]-=f*Mx[col][k];}}
+      if(!ok){lam*=10;continue;}
+      const x=Mx.map((r,i)=>r[n]/r[i]),Dn=D.map((v,i)=>i<8?v+x[i]:v);
+      if(cost(Dn)<c0){D=Dn;lam=Math.max(1e-6,lam/3);improved=true;break;}lam*=10;
+    }
+    if(!improved)break;
+  }
+  const H=m3mul(D,Hib),r=all(D);const sr=r.map(Math.abs).sort((a,b)=>a-b);
+  rms=Math.sqrt(sr.reduce((a,v)=>a+v*v,0)/sr.length);
+  return{Hib:H.map(v=>v/H[8]),rms,med:sr[sr.length>>1],p90:sr[Math.floor(sr.length*.9)],res:r};
+}
+/* Calibration fine-tune using the board's colours. Only the double, treble and bull are strongly coloured
+   (red/green), so white numbers, the number-ring wire and the black surround can't pull it off.
+   rgba: Uint8 RGBA (W x H), pts: 4 rough points (outer double edge at 20, 6, 3, 11).
+   Returns {pts,moved,rms,used,cover,wires,why} or {fail:reason}. */
+function calMaps(rgba,W,H){
+  const n=W*H,sat=new Float32Array(n),red=new Float32Array(n),lum=new Float32Array(n);
+  for(let i=0,j=0;i<n;i++,j+=4){const r=rgba[j],g=rgba[j+1],b=rgba[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    sat[i]=(mx-mn)/(mx+20);red[i]=(r-g)/(mx+20);lum[i]=r*.299+g*.587+b*.114;}
+  return{sat,red,lum,W,H};
+}
+function calSampler(map,W,H){return(x,y)=>{if(!(x>=1&&y>=1&&x<W-2&&y<H-2))return NaN;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=y0*W+x0;
+  return map[i]*(1-fx)*(1-fy)+map[i+1]*fx*(1-fy)+map[i+W]*(1-fx)*fy+map[i+W+1]*fx*fy;};}
+/* how well a calibration fits the colours: rings coloured, singles/surround not, red/green alternating right */
+function calScore(M,Hbi){
+  const S=calSampler(M.sat,M.W,M.H),Rd=calSampler(M.red,M.W,M.H);let s=0,n=0;
+  const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+  for(let b=0;b<20;b++)for(const da of[-5,0,5]){const a=b*18+da,sg=b%2?-1:1;
+    for(const[r,w]of[[166,1],[103,1]]){const q=P(r,a),v=S(q[0],q[1]),rv=Rd(q[0],q[1]);if(isNaN(v))continue;s+=w*v+.5*sg*rv;n++;}
+    for(const r of[176,158,111,95]){const q=P(r,a),v=S(q[0],q[1]);if(isNaN(v))continue;s-=v*.5;n+=.5;}}
+  return n?s/n:-1;
+}
+function refineCal2(rgba,W,H,pts,opt){
+  opt=opt||{};
+  const M=opt.maps||calMaps(rgba,W,H),S=calSampler(M.sat,W,H),Rd=calSampler(M.red,W,H),L=calSampler(M.lum,W,H);
+  let Hbi=solveH(CAL_BOARD,pts);if(!Hbi)return{fail:'points'};
+  const B=(r,a)=>{const t=a*Math.PI/180;return[r*Math.sin(t),r*Math.cos(t)];};
+  const score0=calScore(M,Hbi);
+  /* sub-sample position of the extreme of a derivative profile */
+  const peak=(d,k)=>{const a=d[k-1],b=d[k],c=d[k+1],den=a-2*b+c;return den?k+.5*(a-c)/den:k;};
+  let cover=0,nw=0,rms=99,used=0;
+  const win=opt.win||[14,8,5,3,3,3,3,3];
+  for(let pass=0;pass<win.length;pass++){
+    const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+    const obs=[];const sect=new Set();nw=0;const Wn=win[pass];
+    /* 1. ring edges along spokes, by colour. sign: +1 colour starts going outward, -1 colour ends */
+    const EDGES=[[170,-1],[162,1],[107,-1],[99,1],[15.9,0]];
+    for(let a=1;a<360;a+=1.5){
+      if(Math.abs(((a+9)%18)-9)<2.2)continue;
+      const st=.25,r0=60,r1=190,prof=[];
+      for(let r=r0;r<=r1;r+=st){const q=P(r,a);prof.push(S(q[0],q[1]));}
+      if(prof.some(isNaN))continue;
+      /* smooth then derivative per mm */
+      const sm=prof.map((v,k)=>{let s=0,c=0;for(let j=-2;j<=2;j++){const u=prof[k+j];if(u!==undefined){s+=u;c++;}}return s/c;});
+      const d=sm.map((v,k)=>k<2||k>sm.length-3?0:(sm[k+2]-sm[k-2])/(4*st));
+      for(const[R0,sg]of EDGES){if(!sg)continue;
+        let bk=-1,bv=0;
+        for(let k=2;k<d.length-2;k++){const r=r0+k*st;if(Math.abs(r-R0)>Wn)continue;const v=d[k]*sg;if(v>bv&&v>=d[k-1]*sg&&v>=d[k+1]*sg){bv=v;bk=k;}}
+        if(bk<0||bv<.035)continue;
+        /* the coloured band must really be coloured, the other side not */
+        const kIn=Math.round((sg>0?2:-2)/st)+bk,kOut=bk-Math.round((sg>0?2.5:-2.5)/st);
+        const cin=sm[kIn],cout=sm[kOut];if(!(cin>.28&&cin-cout>.12))continue;
+        const rm=r0+peak(d,bk)*st;
+        {const q=P(rm,a);obs.push([0,q[0],q[1],R0]);}if(R0===170)sect.add(Math.floor(((a+9)%360)/18));
+      }
+    }
+    cover=sect.size;
+    /* 2. segment wires: red/green swap in the double and treble, black/cream swap in the singles */
+    if(pass>0){
+      for(let b=0;b<20;b++){const a0=b*18+9;
+        for(const r of[166,103]){const pr=[];for(let da=-6;da<=6;da+=.25){const q=P(r,a0+da);pr.push(Rd(q[0],q[1]));}
+          if(pr.some(isNaN))continue;
+          const sm=pr.map((v,k)=>(pr[Math.max(0,k-1)]+v+pr[Math.min(pr.length-1,k+1)])/3);
+          let best=-1,bv=0;for(let k=1;k<sm.length;k++)if(Math.sign(sm[k])!==Math.sign(sm[k-1])){const v=Math.abs(sm[k]-sm[k-1])+Math.min(Math.abs(sm[Math.max(0,k-6)]),Math.abs(sm[Math.min(sm.length-1,k+5)]));const off=Math.abs(-6+k*.25);if(v>bv&&off<5){bv=v;best=k;}}
+          if(best<0||bv<.4)continue;
+          const f=sm[best-1]/(sm[best-1]-sm[best]),da=-6+(best-1+f)*.25;
+          {const q=P(r,a0+da);obs.push([1,q[0],q[1],a0]);}nw++;}
+      }
+    }
+    for(let b=0;b<20;b++){const a0=b*18+9;
+      for(const r of[40,62,84,122,140,152]){const pr=[];for(let da=-6;da<=6;da+=.25){const q=P(r,a0+da);pr.push(L(q[0],q[1]));}
+        if(pr.some(isNaN))continue;
+        const d=pr.map((v,k)=>k<2||k>pr.length-3?0:Math.abs(pr[k+2]+pr[k+1]-pr[k-1]-pr[k-2]));
+        let bk=-1,bv=0;for(let k=2;k<d.length-2;k++)if(d[k]>bv){bv=d[k];bk=k;}
+        if(bv<70)continue;const da=-6+peak(d,bk)*.25;if(Math.abs(da)>5)continue;
+        {const q=P(r,a0+da);obs.push([1,q[0],q[1],a0]);}nw++;}
+    }
+    if(obs.length<60)return{fail:'too few board edges found ('+obs.length+')'};
+    if(cover<10)return{fail:'double ring only found in '+cover+' of 20 segments'};
+    const Hib0=m3inv(Hbi);if(!Hib0)return{fail:'fit'};
+    /* drop gross outliers, then fit */
+    const F=calFit(obs,Hib0);rms=F.rms;
+    const keep=obs.filter((o,i)=>Math.abs(F.res[i])<=Math.max(1.2,3*F.med));
+    const F2=keep.length>=60?calFit(keep,F.Hib):F;rms=F2.rms;
+    const Hn=m3inv(F2.Hib);if(!Hn)return{fail:'fit'};
+    const s2=keep;
+    const chg=Math.max(...CAL_BOARD.map(([x,y])=>{const a=applyH(Hbi,x,y),b=applyH(Hn,x,y);return Math.hypot(a[0]-b[0],a[1]-b[1]);}));
+    Hbi=Hn;used=s2.length;    if(pass>=3&&chg<.05)break;
+  }
+  const np=CAL_BOARD.map(([x,y])=>applyH(Hbi,x,y));
+  const H0=solveH(pts,CAL_BOARD);
+  const H1=solveH(np,CAL_BOARD),movedEach=pts.map((q,i)=>{const b=applyH(H1,q[0],q[1]);return Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]);});
+  const moved=Math.max(...movedEach),score1=calScore(M,Hbi);
+  /* the taps say which segment is 20; the fit may only turn the board a few degrees from them */
+  const turn=Math.max(...pts.map((q,i)=>{const b=applyH(H1,q[0],q[1]);const a=Math.atan2(b[0],b[1])*180/Math.PI,a0=Math.atan2(CAL_BOARD[i][0],CAL_BOARD[i][1])*180/Math.PI;return Math.abs(((a-a0)%360+540)%360-180);}));
+  if(turn>15)return{fail:'auto-align wanted to turn the board '+turn.toFixed(0)+'°: check you tapped 20, 6, 3 and 11 in that order',turn};
+  if(moved>45)return{fail:'auto-align moved a point '+moved.toFixed(0)+' mm: tap the points again',moved};
+  if(cover<16)return{fail:'double ring only found in '+cover+' of 20 segments',cover};
+  if(rms>2)return{fail:'board edges disagree (fit error '+rms.toFixed(1)+' mm)',rms};
+  if(score1<.2)return{fail:'couldn’t lock onto the red and green rings (match '+score1.toFixed(2)+')',score0,score1};
+  if(score1<score0-.01)return{fail:'auto-align matched the board worse than your taps',score0,score1};
+  return{pts:np,moved,movedEach,turn,rms,used,cover,wires:nw,score0,score1,why:`fit ${rms.toFixed(2)}mm, ${used} edges, ring in ${cover}/20, ${nw} wires`};
+}
+
 /*CV-CORE-END*/
 /*GAME-CORE-START*/
 const NUMS=[...Array(20)].map((_,i)=>i+1);
@@ -1548,7 +1703,7 @@ function offset(a,b,m){
 function grab(){
   const{PW,PH}=CV;
   CV.pctx.drawImage(CV.src.el,0,0,PW,PH);
-  const d=CV.pctx.getImageData(0,0,PW,PH).data,n=PW*PH,g=new Float32Array(n),t=new Float32Array(n),o=new Uint8ClampedArray(n);
+  const d=CV.pctx.getImageData(0,0,PW,PH).data;CV.rgba=d;const n=PW*PH,g=new Float32Array(n),t=new Float32Array(n),o=new Uint8ClampedArray(n);
   for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;t[i]=((x?g[i-1]:g[i])+g[i]+(x<PW-1?g[i+1]:g[i]))/3;}
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;o[i]=((y?t[i-PW]:t[i])+t[i]+(y<PH-1?t[i+PW]:t[i]))/3;}
@@ -1590,13 +1745,16 @@ function checkMoved(g){
   /* moved: slide the calibration by the shift, then snap it to the ring again */
   const k=CV.src.w/CV.cal.w,s=CV.s;
   let pts=CV.cal.pts.map(([x,y])=>[x*k*s+r.dx,y*k*s+r.dy]);
-  const ref=refineCal(g,CV.PW,CV.PH,pts);
-  if(ref)pts=ref.pts;
-  if(ref||Math.hypot(r.dx,r.dy)<5){
+  const ref=CV.rgba?refineCal2(CV.rgba,CV.PW,CV.PH,pts):{fail:'no picture'},okFit=ref&&ref.pts;
+  const shiftMm=Math.hypot(r.dx,r.dy)/(CV.rpx||100)*170;
+  if(okFit)pts=ref.pts;
+  if(okFit||Math.hypot(r.dx,r.dy)<5){
+    logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(CALKEY,CV.cal);buildMask();
     CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
     toast('Camera was nudged: re-aligned automatically');
   }else{
+    logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
     CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
   }
 }
@@ -1609,29 +1767,59 @@ function settled(g){
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   if(c<minPx){CV.ref=g;if(!paused)idleStatus();if(!S.cur.length)checkMoved(g);return;}
   if(c>CV.maskCount*CV.set.maxFrac){
-    CV.ref=g;
+    CV.ref=g;CV.vd=[];
     if(!paused&&S.cur.length){if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];}else confirmVisit();render();}
     if(!paused)idleStatus();
     return;
   }
+  if(!S.cur.length)CV.vd=[];
+  if(!paused&&CV.vd&&CV.vd.length&&bounceCheck(g,D,c)){CV.ref=g;return;}
   if(paused){CV.ref=g;return;}
   if(S.await){CV.ref=g;idleStatus();return;}
   let sx=0,sy=0,sn=0;for(let i=0;i<n;i++)if(D[i]){sx+=i%CV.PW;sy+=(i/CV.PW|0);sn++;}
   const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
   const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
-  CV.ref=g;
+  const pre=CV.ref;CV.ref=g;
   if(!det){idleStatus();return;}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
-  if(LINK.role==='boardcam'){linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([{...sc,cam:1,bx:det.bx,by:det.by}]);showFlash(label(sc),sc.m);render();return;}
+  const blob=new Uint8Array(CV.PW*CV.PH);let bn=0;for(const p of det.comp)if(D[p]){blob[p]=1;bn++;}
+  if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();
+}
+/* A dart that drops out after it was scored: the change sits where that dart was, and the board there
+   looks like it did before the dart landed. Score it as a miss. */
+function bounceCheck(g,D,c){
+  for(let j=CV.vd.length-1;j>=0;j--){
+    const V=CV.vd[j];if(!V.pre||V.pre.length!==g.length||V.bn<8)continue;
+    let inB=0;for(let i=0;i<D.length;i++)if(D[i]&&V.blob[i])inB++;
+    if(inB<V.bn*.45||inB<c*.55)continue;
+    const o=offset(g,V.pre,CV.mask);let sd=0,n=0;
+    for(let i=0;i<g.length;i++)if(V.blob[i]){sd+=Math.abs(g[i]-V.pre[i]-o);n++;}
+    if(!n||sd/n>CV.set.T*.8)continue;
+    const k=S.cur.indexOf(V.d)>=0?S.cur.indexOf(V.d):(V.sid?S.cur.findIndex(x=>x.sid===V.sid):-1);
+    if(k<0||S.cur[k].s===0)continue;
+    const was=label(S.cur[k]);
+    CV.vd.splice(j,1);
+    if(LINK.role==='boardcam'){linkSendReliable('bounce',{i:k});S.cur[k]={s:0,m:0,v:0,cam:1,bo:1};}
+    else{applyBounce(k);}
+    logCal('bounce',`Dart ${k+1} (${was}) dropped out of the board after it was scored. Changed to a miss automatically.`,null,{was,dart:k+1});
+    showFlash('BOUNCE OUT',0);say('Bounce out');render();return true;
+  }
+  return false;
+}
+function applyBounce(k){
+  const old=S.cur[k];if(!old||old.s===0)return;
+  const smp=CV.samples.find(x=>x.id===old.sid);if(smp)smp.corrected='bounce out';
+  S.cur[k]={s:0,m:0,v:0,cam:old.cam,sid:old.sid,bo:1};
+  S.await=!!evalDarts(S.cur,remOf(curP()));
 }
 function saveSample(sc,det){
   if(CV.samples.length>=150)CV.samples.shift();
@@ -1790,22 +1978,29 @@ function hookCal(){
     if(hit>=0)CAL.loupe=CAL.pts[hit].slice();
     drawCal();
   };
-  cv.onpointermove=e=>{if(CAL.drag<0)return;const p=pos(e);CAL.pts[CAL.drag]=[p[0]+CAL.off[0],p[1]+CAL.off[1]];CAL.loupe=CAL.pts[CAL.drag].slice();drawCal();};
+  cv.onpointermove=e=>{if(CAL.drag<0)return;if(CAL.autoDone)CAL.dragged=true;const p=pos(e);CAL.pts[CAL.drag]=[p[0]+CAL.off[0],p[1]+CAL.off[1]];CAL.loupe=CAL.pts[CAL.drag].slice();drawCal();};
   cv.onpointerup=cv.onpointercancel=()=>{const was=CAL.drag;CAL.drag=-1;CAL.loupe=null;if(was>=0&&CAL.pts.length===4&&!CAL.autoDone){CAL.autoDone=true;calAuto();render();return;}drawCal();};
   drawCal();
 }
-/* snap the four taps onto the real ring edges and wires */
+/* snap the four taps onto the real ring edges and wires, using the red and green rings */
+const CAL_PT=['20','6','3','11'];
 function calAuto(){
   if(!CAL||CAL.pts.length<4)return;
   try{
+    if(!CAL.taps)CAL.taps=CAL.pts.map(p=>p.slice());
+    const base=CAL.taps;
     const W=CAL.frame.width,H=CAL.frame.height,k=Math.min(1,640/W),w=Math.round(W*k),h=Math.round(H*k);
     const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(CAL.frame,0,0,w,h);
-    const d=x.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0;i<w*h;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
-    const r=refineCal(g,w,h,CAL.pts.map(([u,v])=>[u*k,v*k]));
-    if(r){CAL.pts=r.pts.map(([u,v])=>[u/k,v/k]);CAL.autoMsg=r.moved>.8?`Auto-aligned to your board (adjusted by up to ${r.moved.toFixed(0)} mm).`:'Your taps were spot on.';}
-    else CAL.autoMsg='Couldn’t auto-align this time: drag the points by hand until the wires line up.';
-  }catch(e){CAL.autoMsg='';}
+    const d=x.getImageData(0,0,w,h).data;
+    const r=refineCal2(d,w,h,base.map(([u,v])=>[u*k,v*k]));
+    CAL.auto=r;CAL.dragged=false;
+    if(r&&r.pts){CAL.pts=r.pts.map(([u,v])=>[u/k,v/k]);CAL.applied=true;
+      const each=r.movedEach.map((m,i)=>`${CAL_PT[i]}: ${m.toFixed(0)} mm`).join(', ');
+      CAL.autoMsg=r.moved>1.5?`Lined up with your board’s red and green rings. Your taps were out by ${each}. Now within about ${Math.max(.5,r.rms).toFixed(1)} mm.`:`Your taps were spot on (within ${Math.max(1,r.moved).toFixed(0)} mm).`;}
+    else{CAL.pts=base.map(p=>p.slice());CAL.applied=false;CAL.autoMsg=`Couldn’t auto-align: ${r?r.fail:'unknown'}. Drag the points until the cyan lines sit on the wires.`;}
+  }catch(e){CAL.autoMsg='';logErr('calib',e);}
 }
+function calUndo(){if(!CAL||!CAL.taps)return;CAL.pts=CAL.taps.map(p=>p.slice());CAL.applied=false;CAL.undone=true;CAL.autoMsg='Using your taps as tapped. Drag any point to adjust.';}
 function calQuality(){
   if(!CAL||CAL.pts.length<4)return '';
   const Hbi=solveH(CAL_BOARD,CAL.pts);if(!Hbi)return 'Those points don’t make a board shape. Reset and try again.';
@@ -1814,6 +2009,19 @@ function calQuality(){
 }
 function saveCal(){
   if(!CAL||CAL.pts.length<4)return;
+  try{
+    const a=CAL.auto,old=CV.cal&&Math.abs(CV.cal.w/CV.cal.h-CAL.frame.width/CAL.frame.height)<.02?CV.cal.pts.map(([x,y])=>[x*CAL.frame.width/CV.cal.w,y*CAL.frame.width/CV.cal.w]):null;
+    const Hn=solveH(CAL.pts,CAL_BOARD),mm=q=>{const b=applyH(Hn,q[0],q[1]);return q?b:null;};
+    const tapOff=CAL.taps?CAL.taps.map((q,i)=>{const b=applyH(Hn,q[0],q[1]);return+Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]).toFixed(1);}):null;
+    const vsOld=old&&Hn?Math.max(...old.map((q,i)=>{const b=applyH(Hn,q[0],q[1]);return Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]);})):null;
+    let kind='calibrate',reason;
+    if(CAL.applied&&!CAL.dragged){kind='auto';reason=`Auto-aligned to the rings. Taps were out by ${tapOff.map((v,i)=>CAL_PT[i]+': '+v+' mm').join(', ')}. Fit ${a.rms.toFixed(1)} mm from ${a.used} board edges, ring found in ${a.cover}/20 segments.`;}
+    else if(CAL.applied&&CAL.dragged){kind='adjusted';reason=`Auto-aligned, then the player dragged points by hand${tapOff?` (taps were out by ${tapOff.map((v,i)=>CAL_PT[i]+' '+v).join(', ')} mm vs the saved points)`:''}.`;}
+    else if(CAL.undone){kind='undo';reason=`Player chose their own taps over auto-align (auto-align had moved them up to ${a&&a.moved?a.moved.toFixed(0):'?'} mm).${CAL.dragged?' Then dragged points by hand.':''}`;}
+    else reason=`Saved by hand: auto-align ${a&&a.fail?'failed ('+a.fail+')':'not used'}.${CAL.dragged?' Points dragged by hand.':''}`;
+    if(vsOld!=null)reason+=` Moved up to ${vsOld.toFixed(0)} mm from the last calibration.`;
+    logCal(kind,reason,vsOld!=null?vsOld:(a&&a.moved)||null,{taps_off_mm:tapOff,fit:a&&a.pts?{rms:+a.rms.toFixed(2),edges:a.used,cover:a.cover,wires:a.wires}:null,fail:a&&a.fail||null,frame:[CAL.frame.width,CAL.frame.height]},calSnap(CAL.frame,CAL.pts,CAL.taps));
+  }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   store.set(CALKEY,CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;S.calib=false;CAL=null;lockCamera();
 }
@@ -2081,6 +2289,7 @@ function linkJoin(code,role){
   });
   ch.on('broadcast',{event:'state'},({payload})=>{if(role==='host')return;applyRemoteState(payload);});
   ch.on('broadcast',{event:'dart'},({payload})=>{if(role==='host')linkIn(payload,hostDart);});
+  ch.on('broadcast',{event:'bounce'},({payload})=>{if(role==='host')linkIn(payload,p=>{if(S.screen==='game'&&S.cur[p.i]){const was=label(S.cur[p.i]);applyBounce(p.i);showFlash('BOUNCE OUT',0);say('Bounce out');logCal('bounce',`Dart ${p.i+1} (${was}) dropped out after it was scored (board-camera phone). Changed to a miss.`,null,{was,dart:p.i+1});render();}});});
   ch.on('broadcast',{event:'ack'},({payload})=>{if(payload.to===LINK.id)LINK.out=LINK.out.filter(m=>m.seq!==payload.seq);});
   ch.on('broadcast',{event:'takeout'},({payload})=>{if(role==='host')linkIn(payload,()=>{if(S.screen==='game'&&S.cur.length&&!isBot(curP())){confirmVisit();render();}});});
   ch.on('broadcast',{event:'want-state'},()=>{if(role==='host')linkSendState(true);});
@@ -2221,6 +2430,7 @@ async function admLoad(){
   try{
     const[a,b,c,d]=await Promise.all([CLOUD.sb.rpc('admin_overview'),CLOUD.sb.rpc('admin_users'),CLOUD.sb.rpc('admin_daily',{days:30}),CLOUD.sb.rpc('admin_accuracy',{days:30})]);
     ADM.acc=(d&&d.data)||null;
+    CLOUD.sb.rpc('admin_cal_log',{lim:150}).then(r=>{ADM.cl=r.data||[];ADM.clErr=r.error?r.error.message:'';render();});
     if(a.error||b.error)throw(a.error||b.error);
     ADM.ov=a.data;ADM.users=b.data||[];ADM.daily=(c&&c.data)||[];
   }catch(e){ADM.err='Couldn’t load the admin data: '+(e.message||e);}
@@ -2259,6 +2469,22 @@ function admCSV(){
   const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`darts-users-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
+
+const CL_F=[['all','All'],['cal','Calibration'],['knock','Camera moved'],['correction','Score changes'],['bounce','Bounce-outs']];
+const CL_T={calibrate:['Calibrated by hand','warn'],auto:['Auto-aligned','good'],adjusted:['Auto-aligned, then adjusted','warn'],undo:['Kept own taps','warn'],knock:['Camera nudged, re-aligned','info'],knock_fail:['Camera moved, recalibrate','bad'],correction:['Score changed','bad'],bounce:['Bounce-out','info']};
+function admCalLog(){
+  const L=(ADM.cl||[]).filter(r=>ADM.clf==null||ADM.clf==='all'||(ADM.clf==='cal'?['calibrate','auto','adjusted','undo'].includes(r.kind):ADM.clf==='knock'?r.kind.startsWith('knock'):r.kind===ADM.clf));
+  const cnt=k=>(ADM.cl||[]).filter(r=>k==='all'||(k==='cal'?['calibrate','auto','adjusted','undo'].includes(r.kind):k==='knock'?r.kind.startsWith('knock'):r.kind===k)).length;
+  const corr=(ADM.cl||[]).filter(r=>r.kind==='correction'&&r.amount_mm!=null),avg=corr.length?corr.reduce((a,r)=>a+r.amount_mm,0)/corr.length:null;
+  return `<section class="blk"><div class="bhead"><h3>Calibration and score changes</h3><button class="sm" data-a="admreload">Refresh</button></div>
+    <p class="note">Every calibration, every time the camera moved, every score a player changed and every bounce-out, with the reason and a picture. Cyan lines: the calibration used. Yellow dashed lines: where the player tapped.${avg!=null?` Changed scores were on average <b>${avg.toFixed(1)} mm</b> from the right bed.`:''}</p>
+    ${ADM.clErr?`<div class="amsg err">${esc(ADM.clErr)}</div>`:''}
+    <div class="filters">${CL_F.map(([k,t])=>`<button data-a="admclf" data-v="${k}" class="${(ADM.clf||'all')===k?'on':''}">${t}<span>${cnt(k)}</span></button>`).join('')}</div>
+    <div class="cllist">${L.map(r=>{const t=CL_T[r.kind]||[r.kind,''];return `<div class="clrow">
+      ${r.img?`<button class="climg" data-a="admimg" data-v="${r.id}"><img src="${r.img}" alt="Camera picture for this entry" loading="lazy"></button>`:'<div class="climg none">No picture</div>'}
+      <div class="cltxt"><div class="clhead"><span class="cltag ${t[1]}">${t[0]}</span>${r.amount_mm!=null?`<b class="num">${(+r.amount_mm).toFixed(1)} mm</b>`:''}<small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div><p>${esc(r.reason)}</p></div></div>`;}).join('')||`<p class="note">${ADM.cl?'Nothing logged yet. Entries appear when players calibrate, change a score or a dart bounces out.':'Loading…'}</p>`}</div>
+  </section>`;
+}
 function viewAdmin(){
   if(!ADM.ov&&!ADM.busy&&!ADM.err)setTimeout(admLoad,0);
   const o=ADM.ov||{},n=v=>v==null?'–':v;
@@ -2292,6 +2518,8 @@ function viewAdmin(){
           <span class="ucell">${planCell(u)}</span><span class="uact">${acts(u)}</span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
       </div>
     </section>
+    ${admCalLog()}
+    ${ADM.img?(()=>{const r=(ADM.cl||[]).find(x=>String(x.id)===String(ADM.img));return r&&r.img?`<div class="ov" data-a="admimgx"><div class="card climgbig"><img src="${r.img}" alt="Full camera picture"><p>${esc(r.reason)}</p><div class="row"><button data-a="admimgx">Close</button></div></div></div>`:'';})():''}
     <p class="note">Installs count devices that added the app to their home screen or desktop. Active means the app was opened while logged in. Counts start from 19 December 2026.</p>
   </div>`;
 }
@@ -2438,6 +2666,7 @@ function cloudInit(){
 const signedIn=()=>!!(CLOUD.sb&&CLOUD.user&&CLOUD.profile);
 const meName=()=>CLOUD.profile?CLOUD.profile.display_name:(S.cfg.friends[0]||'').trim();
 async function onSignedIn(){
+  setTimeout(flushCalLog,1500);
   try{await CLOUD.resetP;}catch(e){}
   const sb=CLOUD.sb,uid=CLOUD.user.id;
   for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data)CLOUD.profile=data;else await new Promise(r=>setTimeout(r,600));}
@@ -2465,6 +2694,57 @@ async function cloudLoadPlan(){
   }catch(e){}
 }
 /* opens and installs, counted per device, for the admin page */
+
+/* ---------- calibration & corrections log (for admin) ---------- */
+const CLQ='darts-callog-q';
+function logCal(kind,reason,amount,data,img){
+  try{
+    const row={kind,reason:String(reason).slice(0,600),amount_mm:amount==null||!isFinite(amount)?null:Math.round(amount*10)/10,data:{...(data||{}),cam:CV.src?[CV.src.w,CV.src.h]:null,ua:navigator.userAgent.slice(0,120),at:new Date().toISOString()},device_id:deviceId()};
+    const done=im=>{row.img=im||null;const q=store.get(CLQ)||[];q.push(row);while(q.length>25)q.shift();store.set(CLQ,q);flushCalLog();};
+    if(img&&typeof img.then==='function')img.then(done,()=>done(null));else done(img);
+  }catch(e){}
+}
+async function flushCalLog(){
+  if(!CLOUD.sb||!CLOUD.user||CLOUD.clBusy)return;
+  const q=store.get(CLQ)||[];if(!q.length)return;
+  CLOUD.clBusy=true;
+  try{const{error}=await CLOUD.sb.from('cal_log').insert(q.map(r=>({...r,user_id:CLOUD.user.id})));if(!error)store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));}catch(e){}
+  CLOUD.clBusy=false;
+}
+/* small picture with the wires drawn: cyan = saved calibration, yellow dashed = the player's taps */
+function calSnap(frame,pts,taps){
+  try{const W=frame.width||frame.videoWidth,H=frame.height||frame.videoHeight,k=Math.min(1,560/W),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+    const x=c.getContext('2d');x.drawImage(frame,0,0,c.width,c.height);
+    const sc=q=>q.map(([u,v])=>[u*k,v*k]);
+    if(taps){const Ht=solveH(CAL_BOARD,sc(taps));if(Ht){x.setLineDash([5,4]);drawWires(x,Ht,1.2,'rgba(255,210,63,.9)');x.setLineDash([]);}}
+    if(pts){const Hp=solveH(CAL_BOARD,sc(pts));if(Hp)drawWires(x,Hp,1.3,'rgba(25,211,197,.95)');}
+    return c.toDataURL('image/jpeg',.62);}catch(e){return null;}
+}
+function calSnapFromGray(ptsProc){try{if(!CV.src)return null;const k=1/CV.s;return calSnap(CV.src.el,ptsProc?ptsProc.map(([u,v])=>[u*k,v*k]):null,CV.cal&&CV.src.w===CV.cal.w?CV.cal.pts:null);}catch(e){return null;}}
+/* how far (mm) a board point is from a bed: s=0 miss, 25 bull */
+function distToBed(bx,by,s,m){
+  const r=Math.hypot(bx,by),a=(Math.atan2(bx,by)*180/Math.PI+360)%360;
+  if(s===0)return Math.max(0,RING.do-r);
+  if(s===25)return m===2?Math.max(0,r-RING.ib):(r<RING.ib?RING.ib-r:Math.max(0,r-RING.ob));
+  const i=ORDER.indexOf(s),c=i*18;let da=((a-c)%360+540)%360-180;const ex=Math.max(0,Math.abs(da)-9);
+  const bands=m===3?[[RING.ti,RING.to]]:m===2?[[RING.di,RING.do]]:[[RING.ob,RING.ti],[RING.to,RING.di]];
+  let best=1e9;for(const[r0,r1]of bands){const rc=Math.min(r1,Math.max(r0,r)),ac=c+Math.sign(da)*Math.min(9,Math.abs(da));const t=ac*Math.PI/180;best=Math.min(best,Math.hypot(bx-rc*Math.sin(t),by-rc*Math.cos(t)));}
+  return ex===0&&best<1e-6?0:best;
+}
+function logCorrection(old,ns){
+  const was=label(old),now=ns?label({...ns,v:ns.s*ns.m}):null;
+  const dmm=ns&&old.bx!=null?distToBed(old.bx,old.by,ns.s,ns.m):null;
+  const reason=ns?`Camera read ${was}, player changed it to ${now}.${dmm!=null?` The tip the camera found was ${dmm.toFixed(1)} mm from ${now}.`:''}`:`Camera read ${was}, player deleted it (not a dart).`;
+  const smp=CV.samples.find(x=>x.id===old.sid);
+  const img=smp&&smp.img?new Promise(res=>{const im=new Image();im.onload=()=>{try{
+      const[fw,fh]=smp.frame,k=im.width/fw,c=document.createElement('canvas'),Z=280;c.width=Z;c.height=Z;const x=c.getContext('2d');
+      const R=Math.max(90,(CV.rpx||100)/CV.s*.45),cx=smp.tip[0],cy=smp.tip[1],sz=R*2;
+      x.drawImage(im,(cx-R)*k,(cy-R)*k,sz*k,sz*k,0,0,Z,Z);
+      const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
+      x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
+      res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
+  logCal('correction',reason,dmm,{was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null},img);
+}
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -3440,7 +3720,7 @@ function overlay(){
   const l=leg()||{winner:null,visits:[]};
   if(S.calib)return `<div class="calv"><header><h2>Calibrate board</h2><p id="calhint"></p>${CV.src?'':'<p class="note">Not set up yet? Close this and see Settings → Phone camera setup guide.</p>'}</header>
     <div class="calbox">${CAL?'<canvas id="calc"></canvas>':`<p class="note" style="padding:20px">${CV.src?'':'Start the camera, or take a photo of the board first.'}</p>`}</div>
-    <footer><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?'<button data-a="calauto">Auto-align</button>':''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button></footer></div>`;
+    <footer><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?(CAL.applied?'<button data-a="calundo">Use my taps</button>':'<button data-a="calauto">Auto-align</button>'):''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button></footer></div>`;
   if(S.debug)return debugView();
   if(S.walk)return walkView();
   if(S.clip&&REC.blob)return clipView();
@@ -3687,10 +3967,14 @@ app.addEventListener('click',e=>{
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
     case 'calib':openCalib();break;
-    case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';}break;
-    case 'calauto':calAuto();drawCal();return;
+    case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';CAL.taps=null;CAL.auto=null;CAL.applied=false;CAL.undone=false;}break;
+    case 'calundo':calUndo();drawCal();render();return;
+    case 'calauto':calAuto();drawCal();render();return;
     case 'calcancel':S.calib=false;CAL=null;break;
     case 'calsave':saveCal();break;
+    case 'admclf':ADM.clf=v;break;
+    case 'admimg':ADM.img=v;break;
+    case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
@@ -3704,6 +3988,7 @@ app.addEventListener('click',e=>{
       const k=S.fix,old=S.cur[k];
       if(old){
         if(old.cam&&!old.fx){CV.acc.c++;camCount('c');}
+        try{if(old.cam){const ns=a==='fixdel'?null:(a==='fixbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult});logCorrection(old,ns);}}catch(e){}
         const smp=CV.samples.find(x=>x.id===old.sid);
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{
@@ -3742,7 +4027,7 @@ function exportData(){
 }
 
 /* hook for other inputs: dartsApp.addDart(segment, multiplier) */
-window.dartsApp={recDbg:()=>({live:REC.live.map(r=>[r.kind,r.keep,r.chunks.length,r.mr&&r.mr.state]),hlKey:REC.hlKey,full:!!REC.full,stream:!!REC.stream,mime:REC.mime}),link:{send:(e,p)=>linkSendReliable(e,p),info:()=>({code:LINK.code,role:LINK.role,out:LINK.out.length,devices:LINK.devices,status:LINK.status})},refineCal,addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
+window.dartsApp={recDbg:()=>({live:REC.live.map(r=>[r.kind,r.keep,r.chunks.length,r.mr&&r.mr.state]),hlKey:REC.hlKey,full:!!REC.full,stream:!!REC.stream,mime:REC.mime}),link:{send:(e,p)=>linkSendReliable(e,p),info:()=>({code:LINK.code,role:LINK.role,out:LINK.out.length,devices:LINK.devices,status:LINK.status})},refineCal:refineCal2,calMaps,calScore,addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
 
 function start(data){
   const saved=store.get(KEY);

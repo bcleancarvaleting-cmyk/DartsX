@@ -822,6 +822,12 @@ body.pol #app .rail button>span{display:flex;align-items:center}
 #app .camsel .ic{width:18px;height:18px;flex:none}
 
 @media(max-width:600px){#app .top>button[data-a=fs]{font-size:0;width:42px;padding:0;position:relative}#app .top>button[data-a=fs]::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E") center/contain no-repeat}}
+
+.camhelp{display:grid;gap:8px;max-width:440px;margin:auto;padding:16px;text-align:center;justify-items:center}
+.camhelp b{font-size:17px;color:#fff}.camhelp p{margin:0;color:#B4BDCB;font-size:14px;line-height:1.5}
+.camhelp .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.camhelp .btn.go{text-transform:none;font-style:normal;display:inline-grid;place-items:center;min-height:44px;padding:0 18px;border-radius:12px;color:#fff;text-decoration:none;font:700 15px var(--fu);width:auto}
+.camhelp button{min-height:44px;padding:0 18px}
 </style>
 </head>
 <body>
@@ -1671,7 +1677,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function startCamera(){
   if(CV.src&&CV.src.kind==='live')return;
   CV.err='';
-  if(!navigator.mediaDevices?.getUserMedia){CV.err='This browser can’t open the camera here.';render();return;}
+  if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
     const v={width:{ideal:1280},height:{ideal:720}};
@@ -1689,7 +1695,7 @@ async function startCamera(){
     if(!CV.mask)openCalib();
     render();
   }catch(e){
-    CV.err=(e&&e.name==='NotAllowedError')?'Camera access was blocked. On your own web address the browser will ask for permission. Here you can use photo mode instead.':'Couldn’t open the camera ('+(e&&e.name||'error')+'). Use photo mode, or open the app from your own web address.';
+    CV.err=(e&&e.name)||'error';
     render();
   }
 }
@@ -3296,8 +3302,30 @@ function dartPad(prefix,mult){
     ${prefix?`<button class="alt" data-a="fixdel" style="grid-column:span 2">Remove dart</button>`:`<button class="alt" data-a="undo" style="grid-column:span 2">Undo</button>`}</div>`;
 }
 const isWide=()=>matchMedia('(min-width:1000px) and (orientation:landscape)').matches;
+
+/* when the camera can't open: say why, and how to fix it on this device */
+const SITE_URL='https://bcleancarvaleting-cmyk.github.io/DartsX/';
+function camHelp(){
+  const framed=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+  const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(navigator.userAgent);
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),e=CV.err;
+  let title,how;
+  if(framed||inApp||e==='NoCamera'&&location.protocol!=='https:'){
+    title='The camera can’t be used in this preview';
+    how=`Phones only let the real website use the camera. Open Auto Oche in ${ios?'Safari':'Chrome'}, then tap Allow when it asks.`;
+  }else if(e==='NotAllowedError'||e==='SecurityError'){
+    title='Camera access is switched off for Auto Oche';
+    how=ios?'In Safari, tap the <b>aA</b> button in the address bar, then <b>Website Settings → Camera → Allow</b>. Then tap Try again.'
+      :'Tap the icon next to the web address, then <b>Permissions → Camera → Allow</b>. Then tap Try again.';
+  }else if(e==='NotFoundError'||e==='OverconstrainedError'){
+    title='No camera found';how='Check a camera is connected (or Iriun is running), then tap Try again.';
+  }else if(e==='NotReadableError'){
+    title='The camera is busy';how='Another app is using the camera. Close it (or FaceTime, Zoom, Iriun’s preview), then tap Try again.';
+  }else{title='The camera couldn’t start';how='Tap Try again. If it keeps happening, use photo mode below or switch to Each dart scoring.';}
+  return `<div class="camhelp"><b>${title}</b><p>${how}</p><div class="row tight">${framed||inApp?`<a class="btn go" href="${SITE_URL}" target="_blank" rel="noopener">Open in ${ios?'Safari':'browser'}</a>`:''}<button data-a="retrycam">Try again</button></div></div>`;
+}
 function camView(stage){
-  if(!CV.src)return `<div class="camempty">${CV.err?esc(CV.err):'Opening camera…'}</div>`;
+  if(!CV.src)return `<div class="camempty">${CV.err?camHelp():'Opening camera…'}</div>`;
   const ar=CV.src.w/CV.src.h;
   return stage?`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100cqw,calc(100cqh * ${ar.toFixed(4)}))"></div>`
     :`<div id="camslot" class="camwrap" style="aspect-ratio:${ar};width:min(100%,calc(46vh * ${ar.toFixed(3)}))"></div>`;
@@ -3620,7 +3648,7 @@ app.addEventListener('click',e=>{
     case 'calauto':calAuto();drawCal();return;
     case 'calcancel':S.calib=false;CAL=null;break;
     case 'calsave':saveCal();break;
-    case 'retrycam':startCamera();break;
+    case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
     case 'dbgclose':S.debug=false;CV.ref=null;break;
     case 'accreset':CV.acc={n:0,c:0};break;

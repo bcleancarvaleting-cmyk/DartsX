@@ -327,6 +327,34 @@ button:disabled{opacity:.3}
 #app .stage .sk-tabs2 .sk-tab.on{background:#262c38;color:#ffd23f}
 #app .stage .sk-tabs2 .sk-tab.off{visibility:hidden}
 </style>
+
+<style>
+.home2{gap:16px}
+.welcome{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px;border-radius:20px;background:radial-gradient(120% 160% at 100% 0,#3a1f4a 0,#1a1d24 55%);border:1px solid var(--line)}
+.welcome small{color:var(--dim)}.welcome h2{margin:2px 0 4px;font:900 italic clamp(36px,6vw,56px)/1 var(--fd);text-transform:uppercase}
+.welcome p{margin:0;color:var(--dim)}.welcome p b{color:var(--yellow)}
+.welcome svg{width:min(28vw,130px);height:auto;filter:drop-shadow(0 0 24px rgba(139,92,246,.45))}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{display:grid;align-content:end;justify-items:start;text-align:left;gap:4px;min-height:130px;padding:16px;border-radius:18px;position:relative;overflow:hidden;color:#fff;border:0}
+.tile .tt{font:900 italic 24px/1 var(--fd);text-transform:uppercase}
+.tile .ts{font-size:13px;opacity:.85;font-weight:600}
+.tile b{position:absolute;top:12px;right:14px;font-size:30px;opacity:.95}
+.tile:active{transform:scale(.98)}
+.t-solo{background:linear-gradient(135deg,#f0603f,#b8254a)}
+.t-friend{background:linear-gradient(135deg,#2f8cff,#6a3df0)}
+.t-dash{background:linear-gradient(135deg,#0fa88f,#145c7a)}
+.t-recs{background:linear-gradient(135deg,#ff2e4d,#7b1fa2)}
+.t-set{background:linear-gradient(135deg,#3a4250,#20252c)}
+.t-league{background:linear-gradient(135deg,#f2a33c,#c2531f)}
+.t-off{background:#22272d;color:var(--dim);cursor:default}
+.sec{margin:6px 0 -4px;font:800 italic 18px var(--fd);text-transform:uppercase;color:var(--dim)}
+.clips{display:grid;gap:12px}@media(min-width:900px){.clips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.clip{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px}
+.clip video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9}
+.clip .cm b{display:block}.clip .cm small{color:var(--dim)}
+.clip .row{display:flex;gap:6px;flex-wrap:wrap}.clip .row button{flex:1 1 90px;font-size:13px}
+</style>
 </head>
 <body>
 <div id="app"><p style="padding:24px">Loading scorer…</p></div>
@@ -731,13 +759,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- match state ---------- */
-const fresh=()=>({screen:'setup',cfg:{friends:['Player 1','Player 2'],vsBot:false,botLv:5,start:501,dbl:true,first:3},g:null,legs:[],cur:[],mode:'dart',mult:1,typed:'',ask:null,err:false,await:false,fix:null,fixMult:1});
+const fresh=()=>({screen:'home',cfg:{friends:['Player 1','Player 2'],vsBot:false,botLv:5,start:501,dbl:true,first:3},g:null,legs:[],cur:[],mode:'dart',mult:1,typed:'',ask:null,err:false,await:false,fix:null,fixMult:1});
 let S;
 const save=()=>store.set(KEY,S);
 const leg=()=>S.legs[S.legs.length-1];
 const np=()=>S.g.names.length;
 const curP=()=>(leg().starter+leg().visits.length)%np();
-const remOf=(p,lg=leg())=>S.g.start-lg.visits.filter(v=>v.p===p&&!v.bust).reduce((a,v)=>a+v.total,0);
+const remOf=(p,lg=leg())=>(lg.start||S.g.start)-lg.visits.filter(v=>v.p===p&&!v.bust).reduce((a,v)=>a+v.total,0);
 const curSum=()=>S.cur.reduce((a,d)=>a+d.v,0);
 const legsWon=p=>S.legs.filter(l=>l.winner===p).length;
 /* sets: S.g.sets = first to N sets (0 = legs only); S.g.first = legs needed (per set when playing sets) */
@@ -745,13 +773,15 @@ const curSet=()=>S.legs.length?(leg().set||0):0;
 const setLegs=(p,k=curSet())=>S.legs.filter(l=>(l.set||0)===k&&l.winner===p).length;
 function setWinner(k){const w=S.g.names.findIndex((_,p)=>setLegs(p,k)>=S.g.first);return w;}
 const setsWon=p=>{let n=0;const last=curSet();for(let k=0;k<=last;k++)if(setWinner(k)===p)n++;return n;};
-const matchWinner=()=>S.g.sets?S.g.names.findIndex((_,p)=>setsWon(p)>=S.g.sets):S.g.names.findIndex((_,p)=>legsWon(p)>=S.g.first);
+const matchWinner=()=>S.g.training==='checkout'?(S.legs.filter(l=>l.winner!=null||l.failed).length>=S.g.first?0:-1):S.g.sets?S.g.names.findIndex((_,p)=>setsWon(p)>=S.g.sets):S.g.names.findIndex((_,p)=>legsWon(p)>=S.g.first);
 /* what winning the current leg would win for player p */
 function stakeOf(p){
   if(S.g.sets){const set=setLegs(p)+1>=S.g.first;return set&&setsWon(p)+1>=S.g.sets?'match':set?'set':'leg';}
   return legsWon(p)+1>=S.g.first?'match':'leg';
 }
 function fmtText(short){
+  if(S.g.training==='checkout')return `Checkout practice · finish ${Math.min(S.g.first,S.legs.filter(l=>l.winner!=null||l.failed).length+1)} of ${S.g.first}`;
+  if(S.g.training==='solo')return 'Solo 501';
   if(S.g.sets)return short?`First to ${S.g.sets} set${S.g.sets>1?'s':''}`:`First to ${S.g.sets} set${S.g.sets>1?'s':''} · sets first to ${S.g.first} legs`;
   return S.g.first===1?'Single leg':`First to ${S.g.first} legs`;
 }
@@ -810,7 +840,13 @@ function commit(total,n,bust,checkout,darts){
   if(checkout)leg().winner=p;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
   callVisit(p,bust?0:total,bust,checkout);
+  if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
+    leg().failed=true;
+    if(matchWinner()<0){const n=randFinish();S.legs.push({starter:0,visits:[],winner:null,start:n});say('Missed. Next finish... '+numWords(n));showFlash('Next: '+n,1);}
+  }
 }
+const FINISHES=[...Array(130)].map((_,i)=>i+41).filter(v=>best(v,3));
+const randFinish=()=>FINISHES[Math.floor(Math.random()*FINISHES.length)];
 function finishOutcome(e){
   const d=S.cur.slice(0,e.n);
   if(e.type==='bust')commit(0,e.n,true,false,d);
@@ -856,7 +892,7 @@ function undo(){
     if(!isBot(v.p))break;
   }
 }
-function nextLeg(){const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
+function nextLeg(){const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k,start:S.g.training==='checkout'?randFinish():undefined});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
 
 /* ---------- camera autoscorer ---------- */
 const CV={
@@ -1139,15 +1175,19 @@ function miniBoard(pos,list){
 const boardSvg=miniBoard(null);
 
 function homeNav(){
-  return `<div class="tabs home">${[['setup','Play'],['league','League'],['stats','Dashboard']].map(([k,t])=>`<button class="${S.screen===k?'on':''}" data-a="nav" data-v="${k}">${t}</button>`).join('')}</div>`;
+  return `<div class="tabs home">${[['home','Home'],['league','League'],['stats','Dashboard'],['recs','Recordings']].map(([k,t])=>`<button class="${S.screen===k?'on':''}" data-a="nav" data-v="${k}">${t}</button>`).join('')}</div>`;
 }
+function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd</button><button data-a="caller" class="${SND.caller?'on':''}">Caller voice</button></div><p class="note" style="margin-top:8px">Bots walk on to their own tune, and a caller reads out every score.</p>
+      ${SND.caller&&window.speechSynthesis?`<div class="vrow"><label for="vsel">Caller voice</label><select id="vsel">${englishVoices().map(v=>`<option value="${esc(v.name)}" ${callerVoice()&&callerVoice().name===v.name?'selected':''}>${esc(v.name.replace(/^Microsoft |\s*-\s*English.*$/g,''))}${/natural/i.test(v.name)?' ★':''}</option>`).join('')||'<option>Default voice</option>'}</select><button data-a="vtest">Test</button></div>
+      <div class="vrow"><label for="vrate">Speed</label><input id="vrate" type="range" min="0.7" max="1.3" step="0.05" value="${SND.rate||1}"></div>
+      <p class="note">★ natural voices sound best. Microsoft Edge has the most natural British voices.</p>`:''}</div>`;}
 function viewSetup(){
   const c=S.cfg,bot=c.vsBot;
   const list=bot?[c.friends[0]]:c.friends;
   return `<div class="top"><div class="brand num"><i></i>Darts<small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
-    <div class="hero"><div><h2>Game on</h2><p>Play friends and family, or take on a bot from pub novice to world class.</p></div>${boardSvg}</div>
+    <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
     <div class="blk"><h3>Opponent</h3><div class="seg"><button data-a="opp" data-v="0" class="${!bot?'on':''}">Friends &amp; family</button><button data-a="opp" data-v="1" class="${bot?'on':''}">Play a bot</button></div></div>
     <div class="blk"><h3>${bot?'Your name':'Players'}</h3>
       ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="${bot?'Your name':'Player '+(i+1)+' name'}" maxlength="16">${!bot&&list.length>1?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
@@ -1162,12 +1202,73 @@ function viewSetup(){
         <p class="note fmtl">Each set first to … legs</p><div class="seg">${[2,3].map(v=>`<button data-a="setlegs" data-v="${v}" class="${(c.setLegs||3)===v?'on':''}">${v} legs</button>`).join('')}</div>`
       :`<p class="note fmtl">First to … legs</p><div class="seg">${[1,2,3,4,5,6,7,9,11].map(v=>`<button data-a="first" data-v="${v}" class="${c.first===v?'on':''}">${v}</button>`).join('')}</div>`}
       <p class="note fmtl">${c.sets?`Like the PDC: first to ${c.sets} set${c.sets>1?'s':''}, each set first to ${c.setLegs||3} legs.`:c.first===1?'One leg, winner takes it.':`First to ${c.first} legs wins.`}</p></div>
-    <div class="blk"><h3>Sound</h3><div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd</button><button data-a="caller" class="${SND.caller?'on':''}">Caller voice</button></div><p class="note" style="margin-top:8px">Bots walk on to their own tune, and a caller reads out every score.</p>
-      ${SND.caller&&window.speechSynthesis?`<div class="vrow"><label for="vsel">Caller voice</label><select id="vsel">${englishVoices().map(v=>`<option value="${esc(v.name)}" ${callerVoice()&&callerVoice().name===v.name?'selected':''}>${esc(v.name.replace(/^Microsoft |\s*-\s*English.*$/g,''))}${/natural/i.test(v.name)?' ★':''}</option>`).join('')||'<option>Default voice</option>'}</select><button data-a="vtest">Test</button></div>
-      <div class="vrow"><label for="vrate">Speed</label><input id="vrate" type="range" min="0.7" max="1.3" step="0.05" value="${SND.rate||1}"></div>
-      <p class="note">★ natural voices sound best. Microsoft Edge has the most natural British voices.</p>`:''}</div>
     <button class="go" data-a="go">Start match</button>
   </div>`;
+}
+
+
+function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
+function viewHome(){
+  const me=(S.cfg.friends[0]||'').trim(),h=history(),mine=me?h.filter(x=>x.name.toLowerCase()===me.toLowerCase()):[];
+  const c=mine.length?statSet(mine):null,mf=L&&!L.done?myFixture():null;
+  const tile=(a,v,cls,title,sub,big)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"><span class="tt">${title}</span><span class="ts">${sub}</span>${big?`<b class="num">${big}</b>`:''}</button>`;
+  return `${topBar('Home')}${homeNav()}<div class="setup home2">
+    <div class="welcome"><div><small>${me?'Welcome back':'Welcome'}</small><h2>${me?esc(me):'Game on'}</h2>${c&&c.avg?`<p>Career average <b>${c.avg.toFixed(2)}</b> · ${c.played} game${c.played===1?'':'s'} played</p>`:'<p>Camera scoring, bots, leagues and walk-ons.</p>'}</div>${boardSvg}</div>
+    <div class="tiles">
+      ${tile('nav','solo','t-solo','Play solo','League, bots and training')}
+      ${tile('nav','friend','t-friend','Play a friend','Side by side at the board, or online')}
+      ${tile('nav','stats','t-dash','Dashboard','Averages, doubles, records',c&&c.avg?c.avg.toFixed(1):'')}
+      ${tile('nav','recs','t-recs','Recordings','Your saved clips, ready to share','')}
+      ${tile('nav','settings','t-set','Settings','Caller voice, sound and camera')}
+      ${mf?tile('lplayh','','t-league','Next league match',`${esc(L.you)} v ${esc(L.players[mf.f.a===0?mf.f.b:mf.f.a].name)} · ${DIVS[L.div].name}`):tile('nav','league','t-league','League','Start a season against bots')}
+    </div></div>`;
+}
+function viewSolo(){
+  const me=esc(S.cfg.friends[0]||'');
+  const card=(a,v,cls,title,sub)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"><span class="tt">${title}</span><span class="ts">${sub}</span></button>`;
+  return `${topBar('Play solo')}${homeNav()}<div class="setup home2">
+    <div class="blk"><h3>Your name</h3><div class="prow"><input id="tyou" value="${me}" maxlength="16" aria-label="Your name" data-i="0"></div><p class="note">Your stats are saved to this name.</p></div>
+    <h3 class="sec">Compete</h3>
+    <div class="tiles">${card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Seven bots, promotion and relegation')}${card('gosetup','bot','t-solo','Play a bot','Ten levels, from pub novice to world class')}</div>
+    <h3 class="sec">Training</h3>
+    <div class="tiles">${card('train','solo','t-dash','Solo 501','One leg on your own. See how many darts it takes.')}${card('train','checkout','t-recs','Checkout practice','Ten random finishes, nine darts at each.')}</div>
+  </div>`;
+}
+function viewFriend(){
+  return `${topBar('Play a friend')}${homeNav()}<div class="setup home2">
+    <div class="tiles">
+      <button class="tile t-friend" data-a="gosetup" data-v="friends"><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
+      <button class="tile t-off" disabled><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming once accounts are switched on.</span></button>
+    </div></div>`;
+}
+function viewSettings(){
+  return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
+    <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p>
+      <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
+    <div class="blk"><h3>App</h3><p class="note">${INSTALL.ev?'Install it so it opens like an app, full screen, from your desktop or home screen.':'To install: in Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen.'}</p>${INSTALL.ev?'<div class="row" style="margin-top:8px"><button data-a="install" class="instb">Install app</button></div>':''}</div>
+  </div>`;
+}
+/* ---------- recordings saved inside the app (this device) ---------- */
+const CLIPS={db:null,list:[],loaded:false,err:''};
+function clipsDB(){return new Promise((res,rej)=>{if(CLIPS.db)return res(CLIPS.db);try{const r=indexedDB.open('darts-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>{CLIPS.db=r.result;res(r.result);};r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function clipPut(c){const db=await clipsDB();return new Promise((res,rej)=>{const t=db.transaction('clips','readwrite');t.objectStore('clips').put(c);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
+async function clipDel(id){const db=await clipsDB();return new Promise((res,rej)=>{const t=db.transaction('clips','readwrite');t.objectStore('clips').delete(id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
+async function loadClips(){
+  try{const db=await clipsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});
+    CLIPS.list.forEach(c=>c.url&&URL.revokeObjectURL(c.url));
+    CLIPS.list=all.sort((a,b)=>b.id-a.id).map(c=>({...c,url:URL.createObjectURL(c.blob)}));CLIPS.err='';}
+  catch(e){CLIPS.err='Recordings can’t be stored in this browser window.';}
+  CLIPS.loaded=true;if(S.screen==='recs')render();
+}
+function viewRecs(){
+  if(!CLIPS.loaded)loadClips();
+  const share=c=>{try{return navigator.canShare&&navigator.canShare({files:[new File([c.blob],c.name,{type:c.blob.type})]});}catch(e){return false;}};
+  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?'No recordings yet. Tap ● Record during a match and your clips are saved here, scoreboard and all.':'Loading…'}</p></div>`:
+    `<div class="clips">${CLIPS.list.map(c=>`<div class="clip"><video src="${c.url}" controls playsinline preload="metadata"></video>
+      <div class="cm"><b>${esc(c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB</small></div>
+      <div class="row">${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipdl" data-v="${c.id}">Save to device</button><button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`).join('')}</div>`;
+  return `${topBar('Recordings')}${homeNav()}<div class="setup home2 dash">${body}
+    <p class="note">Recordings are kept in the app on this device. Once accounts are switched on they can sync to your profile.</p></div>`;
 }
 
 /* ---------- career stats ---------- */
@@ -1196,14 +1297,14 @@ function breakdown(p){
   return{segs,dbl,bands,legs,visits:S.legs.reduce((a,l)=>a+l.visits.filter(v=>v.p===p).length,0)};
 }
 function recordMatch(){
-  const mw=matchWinner();if(mw<0||!S.matchId)return;
+  const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
   const h=history(),now=new Date();
   S.g.names.forEach((nm,p)=>{
     if(isBot(p))return;
     const st=stats(p),others=S.g.names.map((_,i)=>i).filter(i=>i!==p);
     const e={id:S.matchId+'_'+p,date:now.toISOString(),name:nm.trim(),opp:others.map(i=>S.g.names[i]).join(', '),
-      oppBot:others.length===1&&isBot(others[0])?S.g.bots[others[0]]:null,won:mw===p,lf:legsWon(p),la:Math.max(...others.map(legsWon)),
-      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,start:S.g.start,league:!!S.g.league,mode:S.g.league?'league':others.some(isBot)?'bot':'friends',...breakdown(p)};
+      oppBot:others.length===1&&isBot(others[0])?S.g.bots[others[0]]:null,won:others.length>0&&mw===p,done:mw>=0,lf:legsWon(p),la:others.length?Math.max(...others.map(legsWon)):0,
+      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,start:S.g.start,league:!!S.g.league,mode:S.g.training?'training':S.g.league?'league':others.some(isBot)?'bot':'friends',training:S.g.training||null,...breakdown(p)};
     const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.push(e);
   });
   store.set(HKEY,h.slice(-500));
@@ -1217,7 +1318,8 @@ function statSet(m){
     (x.bands||[]).forEach((v,i)=>bands[i]+=v);
     if(x.start===501){(x.legs||[]).forEach(v=>{if(v<bestLeg)bestLeg=v;});if(x.best&&x.best<bestLeg)bestLeg=x.best;}
   });
-  return{m,n:m.length,wins:m.filter(x=>x.won).length,lf:sum('lf'),la:sum('la'),darts:sum('darts'),
+  const real=m.filter(x=>x.mode!=='training'&&x.done!==false);
+  return{m,n:real.length,played:m.length,wins:real.filter(x=>x.won).length,lf:sum('lf'),la:sum('la'),darts:sum('darts'),
     avg:sum('darts')?sum('pts')/sum('darts')*3:null,f9:sum('f9d')?sum('f9p')/sum('f9d')*3:null,
     cop:sum('att')?sum('co')/sum('att')*100:null,dbp:sum('da')?sum('dh')/sum('da')*100:null,co:sum('co'),att:sum('att'),da:sum('da'),dh:sum('dh'),
     hi:Math.max(0,...m.map(x=>x.hi||0)),bestLeg,bestAvg:Math.max(0,...m.map(avgOf)),t180:sum('t180'),t140:sum('t140'),t100:sum('t100'),
@@ -1226,7 +1328,7 @@ function statSet(m){
 /* kept for the league and older callers */
 function career(name){const m=history().filter(x=>x.name.toLowerCase()===name.toLowerCase());const c=statSet(m);return{...c,avg:c.avg||0};}
 const PERIODS=[['7','7 days'],['30','30 days'],['90','90 days'],['all','All time']];
-const MODES=[['all','All games'],['bot','v bots'],['league','League'],['friends','Friends']];
+const MODES=[['all','All games'],['bot','v bots'],['league','League'],['friends','Friends'],['training','Training']];
 let DASH=null;
 function heatBoard(segs){
   const k=92/170,pt=(r,deg)=>{const t=deg*Math.PI/180;return[(r*k*Math.sin(t)).toFixed(2),(-r*k*Math.cos(t)).toFixed(2)];};
@@ -1624,7 +1726,10 @@ function startRec(){
   REC.chunks=[];REC.mime=mime;
   REC.mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:5e6});
   REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data);};
-  REC.mr.onstop=()=>{REC.blob=new Blob(REC.chunks,{type:mime.split(';')[0]});if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(REC.blob);S.clip=true;render();};
+  REC.mr.onstop=()=>{REC.blob=new Blob(REC.chunks,{type:mime.split(';')[0]});if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(REC.blob);
+    REC.saved=null;const id=Date.now(),name=clipName();
+    clipPut({id,name,title:S.g?scoreLine():'Darts',blob:REC.blob,size:REC.blob.size,mime:REC.blob.type}).then(()=>{REC.saved=true;CLIPS.loaded=false;try{navigator.storage?.persist?.();}catch(e){}render();},()=>{REC.saved=false;render();});
+    S.clip=true;render();};
   REC.mr.start(1000);REC.t0=Date.now();
   const loop=()=>{if(!REC.mr||REC.mr.state!=='recording')return;try{recFrame();}catch(e){}REC.raf=setTimeout(loop,33);};loop();
   REC.timer=setInterval(()=>{const b=document.querySelector('[data-a=rec]');if(b)b.textContent='■ Stop '+recTime();},500);
@@ -1636,9 +1741,9 @@ function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `da
 function clipView(){
   const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([REC.blob],clipName(),{type:REC.blob.type})]}));}catch(e){return false;}})();
   return `<div class="ov"><div class="card"><h2>Clip ready</h2><video src="${REC.url}" controls playsinline style="width:100%;border-radius:10px;background:#000"></video>
-    <p class="note">${(REC.blob.size/1048576).toFixed(1)} MB · ${REC.mime.includes('mp4')?'MP4':'WebM'} video with the scoreboard and crowd. The caller's voice isn’t included.</p>
+    <p class="note">${REC.saved===true?'<b style="color:var(--green)">Saved to Recordings in the app.</b> ':REC.saved===false?'Couldn’t save it in the app here, so use Save video. ':'Saving to Recordings… '}${(REC.blob.size/1048576).toFixed(1)} MB · ${REC.mime.includes('mp4')?'MP4':'WebM'} with the scoreboard and crowd. The caller's voice isn’t included.</p>
     <div class="kv"><small>Caption for social media</small><p id="clipcap" style="margin:4px 0 0">${esc(scoreLine())} 🎯</p></div>
-    <div class="row"><a class="btn go" href="${REC.url}" download="${clipName()}" style="flex:1 1 140px;display:grid;place-items:center;text-decoration:none;color:#fff">Save video</a>${canShare?'<button data-a="clipshare">Share</button>':''}<button data-a="clipcopy">Copy caption</button><button data-a="clipclose">Done</button></div>
+    <div class="row"><a class="btn go" href="${REC.url}" download="${clipName()}" style="flex:1 1 140px;display:grid;place-items:center;text-decoration:none;color:#fff">Save to device</a>${canShare?'<button data-a="clipshare">Share</button>':''}<button data-a="clipcopy">Copy caption</button><button data-a="clipclose">Done</button></div>
     <p class="note" id="clipmsg"></p></div></div>`;
 }
 
@@ -1678,7 +1783,7 @@ function routeFor(i){
   const r=best(rem,left);return r?r.darts.map(label).join(' '):'';
 }
 function captionText(){
-  if(!S.legs.length||leg().winner!=null)return'';
+  if(!S.legs.length||leg().winner!=null||S.g.training)return'';
   const p=curP(),r=routeFor(p);if(!r)return'';
   const st=stakeOf(p);if(st==='leg')return'';
   const n=r.split(' ').length,rem=remOf(p)-curSum();
@@ -1831,6 +1936,10 @@ function overlay(){
   if(l.winner!=null){
     const w=l.winner,mw=matchWinner(),last=l.visits[l.visits.length-1];
     const dl=l.visits.filter(v=>v.p===w).reduce((a,v)=>a+v.n,0);
+    if(S.g.training==='checkout'&&mw<0)return `<div class="ov"><div class="card"><h2 style="color:var(--green)">Checked out ${last.total}</h2><p class="note">In ${dl} dart${dl>1?'s':''}. Finish ${S.legs.filter(x=>x.winner!=null||x.failed).length} of ${S.g.first}.</p><div class="row"><button data-a="undo">Undo</button><button class="go" data-a="next">Next finish</button></div></div></div>`;
+    if(S.g.training){const hit=S.legs.filter(x=>x.winner!=null).length;return `<div class="ov"><div class="card"><h2 style="color:var(--yellow)">${S.g.training==='solo'?`Leg done in ${dl} darts`:`You hit ${hit} of ${S.g.first}`}</h2>
+      <p class="note">${S.g.training==='solo'?`Checked out ${last.total}. Average ${stats(0).avg.toFixed(2)}.`:`Checkout rate ${Math.round(hit/S.g.first*100)}%. Saved to your dashboard under Training.`}</p>
+      <div class="row"><button data-a="setup">Home</button><button class="go" data-a="rematch">Go again</button></div></div></div>`;}
     if(mw>=0)return `<div class="ov"><div class="card"><h2 style="color:var(--yellow)">${esc(S.g.names[mw])} wins</h2>
       <p class="note">Game shot on ${last.total} in ${dl} darts.</p>${statsTable()}
       <div class="row"><button data-a="undo">Undo last visit</button>${S.g.league?'<button class="go" data-a="lback">Save result</button>':'<button data-a="setup">Main menu</button><button class="go" data-a="rematch">Rematch</button>'}</div></div></div>`;
@@ -1879,8 +1988,9 @@ function drawDebug(){
 }
 
 function render(){
-  if(S.screen==='game'&&S.legs.length&&matchWinner()>=0)recordMatch();
-  app.innerHTML=S.screen==='setup'?viewSetup():S.screen==='stats'?viewStats():S.screen==='league'?viewLeague():viewGame();
+  if(S.screen==='game'&&S.legs.length)recordMatch();
+  const V={home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague};
+  app.innerHTML=(V[S.screen]||viewGame)();
   const slot=document.getElementById('camslot');
   if(slot){slot.replaceWith(CV.wrap);CV.wrap.style.cssText=slot.style.cssText;if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();}
   if(S.calib)requestAnimationFrame(hookCal);
@@ -1914,7 +2024,7 @@ app.addEventListener('click',e=>{
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
     case 'go':startMatch();break;
-    case 'nav':S.screen=v;break;
+    case 'nav':S.screen=v;if(v==='recs')loadClips();break;
     case 'fmt':S.cfg.sets=v==='sets'?(S.cfg.sets||3):0;if(!S.cfg.setLegs)S.cfg.setLegs=3;break;
     case 'nsets':S.cfg.sets=+v;break;
     case 'setlegs':S.cfg.setLegs=+v;break;
@@ -1922,6 +2032,8 @@ app.addEventListener('click',e=>{
     case 'install':if(INSTALL.ev){INSTALL.ev.prompt();INSTALL.ev.userChoice.finally(()=>{INSTALL.ev=null;render();});}return;
     case 'rec':if(recOn())stopRec();else{startRec();}break;
     case 'clipclose':S.clip=false;break;
+    case 'calclear':CV.cal=null;store.set(CALKEY,null);buildMask();b.textContent='Calibration cleared';return;
+    case 'lplayh':playLeague();break;
     case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
@@ -1960,7 +2072,16 @@ app.addEventListener('click',e=>{
     case 'menu':S.menu=true;break;
     case 'closemenu':S.menu=false;break;
     case 'rematch':S.menu=false;startMatch(S.g);break;
-    case 'setup':S.menu=false;cancelBot();S.screen='setup';break;
+    case 'setup':S.menu=false;cancelBot();S.screen='home';break;
+    case 'gosetup':S.cfg.vsBot=v==='bot';S.screen='setup';break;
+    case 'train':{const nm=(document.getElementById('tyou')?.value||S.cfg.friends[0]||'').trim()||'You';S.cfg.friends[0]=nm;
+      if(v==='solo')startMatch({names:[nm],bots:{},start:501,dbl:true,first:1,sets:0,training:'solo'});
+      else{startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'});leg().start=randFinish();}
+      break;}
+    case 'clipdel':if(b.dataset.sure){clipDel(+v).then(loadClips);return;}b.dataset.sure=1;b.textContent='Tap again to delete';return;
+    case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
+    case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[new File([c.blob],c.name,{type:c.blob.type})],title:'Darts',text:c.title+' 🎯'}).catch(()=>{});return;}
+    case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':confirmVisit();CV.ref=null;break;
     case 'cmiss':if(!S.await)addDart(0,0);break;
     case 'calib':openCalib();break;
@@ -2025,7 +2146,8 @@ function start(data){
   if(!S.cfg.friends){S.cfg.friends=(S.cfg.names||['Player 1','Player 2']).slice();delete S.cfg.names;}
   if(S.cfg.botLv==null){S.cfg.botLv=5;S.cfg.vsBot=false;}
   if(!S.g&&S.legs&&S.legs.length)S.g={names:S.cfg.friends.slice(),bots:{},start:S.cfg.start,dbl:S.cfg.dbl,first:S.cfg.first};
-  if(S.screen==='game'&&!S.g)S.screen='setup';
+  if(S.screen==='game'&&!S.g)S.screen='home';
+  if(S.screen==='setup')S.screen='home';
   Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
   if(S.mode==='cam'&&S.screen==='game')startCamera();
   render();

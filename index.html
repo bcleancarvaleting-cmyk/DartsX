@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Darts scorer</title>
+<title>Auto Oche</title>
 <meta name="claude:search" content="A darts scoring app with camera autoscoring for X01 games such as 501, played against friends and family on one phone. A phone camera watches the board, detects each dart and scores it, or players tap each dart or type the visit total; it handles busts, double-out, checkout suggestions, averages and 180s. Black broadcast-style design with a TV scoreboard bar at the bottom, like a Sky Sports darts graphic or an autoscorer such as Dartsmind.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Saira+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -696,6 +696,41 @@ body.pol[data-page=landing] #app{padding:0}
 @media(min-width:1000px){body.pol #app .uhead,body.pol #app .urow{grid-template-columns:minmax(190px,2fr) 84px 92px 56px 130px 160px minmax(190px,1.4fr)}}
 body.pol #app .ucell b.good{color:#7BE3A8}body.pol #app .ucell b.ok{color:#F5C86A}body.pol #app .ucell b.bad{color:#FF95A2}
 body.pol #app .ucell small{color:var(--dim);font-size:11.5px}body.pol #app .ucell .dim{color:#5D6A7C}
+
+body.pol #app .betabox{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:linear-gradient(120deg,rgba(29,185,84,.12),rgba(227,27,35,.10));border:1px solid rgba(255,255,255,.12)}
+body.pol #app .betabox b{font-size:16px}body.pol #app .betabox p{margin:4px 0 0}
+body.pol #app .betatag{flex:none;font:800 12px var(--fu);letter-spacing:.04em;padding:4px 9px;border-radius:7px;background:linear-gradient(180deg,#F2F4F7,#A9B0BB);color:#0B0E12}
+
+body .blogo{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+#app .brand i{display:none}
+body.pol #app .appbar .brand{font:800 21px/1 var(--fu);font-stretch:85%;font-style:italic;letter-spacing:.01em;background:linear-gradient(180deg,#FFFFFF 15%,#AEB5BF 60%,#E8EBEF);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.pol #app .appbar .brand small{-webkit-text-fill-color:var(--dim);font-style:normal}
+body.pol #app .rail-brand{font-style:italic;font-stretch:85%;background:linear-gradient(180deg,#FFFFFF 15%,#AEB5BF 60%,#E8EBEF);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.pol #app .rail-brand .blogo{width:36px;height:36px}
+.sk-logo{height:1.05em;width:auto;display:block;border-radius:2px}
+body.pol #app .lbanner{display:block;width:100%;max-width:1100px;margin:0 auto 16px;border-radius:18px;border:1px solid #26313F}
+body.pol #app .lhero svg{display:none}
+body.pol{--red:#E5161F;--green:#1FBF55}
+body.pol #app .avatar{background:linear-gradient(135deg,#E5161F,#8E0D13)}
+body.pol #app .tabbar button.on::before{background:linear-gradient(90deg,#E5161F,#1FBF55)}
+
+body.pol #app .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+body.pol #app .clip{padding:10px;display:grid;gap:10px}
+body.pol #app .clip video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9}
+body.pol #app .clip .cm{display:grid;gap:3px}
+body.pol #app .clip .row{display:flex;gap:6px;flex-wrap:wrap}
+body.pol #app .clip .row button{min-height:36px;font-size:13px;padding:0 12px;flex:0 0 auto}
+body.pol #app .hltag{justify-self:start;font:800 12px var(--fu);padding:3px 9px;border-radius:7px;background:linear-gradient(90deg,#E5161F,#1FBF55);color:#fff}
+
+body.pol #app .phead{display:flex;gap:18px;align-items:center;padding:20px;border-radius:18px;background:radial-gradient(120% 140% at 0 0,rgba(229,22,31,.16),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(31,191,85,.14),transparent 55%),var(--panel);border:1px solid var(--line)}
+body.pol #app .phead h2{margin:0;font-size:clamp(26px,5vw,36px)}
+body.pol #app .phead .note{margin:4px 0 0}
+body.pol #app .pbio{margin:8px 0 0;color:#C9D1DC;max-width:60ch}
+body.pol #app .pavatar{border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 3px #0D1218,0 0 0 5px rgba(255,255,255,.18)}
+body.pol #app .pavatar.ph{display:grid;place-items:center;background:linear-gradient(135deg,#E5161F,#8E0D13);color:#fff;font-weight:800}
+body.pol #app label.btn.sm{min-height:34px;padding:0 12px;font:600 13px var(--fu);border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:inline-flex;align-items:center;cursor:pointer}
+body.pol #app img.avatar{object-fit:cover}
+@media(max-width:520px){body.pol #app .phead{flex-direction:column;text-align:center}body.pol #app .phead .row{justify-content:center}}
 </style>
 </head>
 <body>
@@ -1080,12 +1115,13 @@ const NUMS=[...Array(20)].map((_,i)=>i+1);
 const THROWS=[];
 NUMS.forEach(n=>{
   THROWS.push({s:n,m:1,v:n,c:1+(20-n)*.005});
-  THROWS.push({s:n,m:3,v:3*n,c:n>=18?2:n>=15?2.4:3});
-  THROWS.push({s:n,m:2,v:2*n,c:3});
+  THROWS.push({s:n,m:3,v:3*n,c:n===20?2:n===19?2.1:n===18?2.2:n>=15?2.5:3});
+  THROWS.push({s:n,m:2,v:2*n,c:4.5});   /* doubles as set-up darts only when nothing else works */
 });
 THROWS.push({s:25,m:1,v:25,c:2.5},{s:25,m:2,v:50,c:3.5});
-const DRANK={20:0,16:.05,8:.4,18:.5,12:.6,10:.6,4:.8,6:.9,14:.9,2:1,25:2.2,1:2.5};
-const FIN=THROWS.filter(t=>t.m===2).map(t=>({...t,c:DRANK[t.s]??1.1}));
+/* finishing double preference: always D20 when the fewest-dart route allows it, then D16, D8 … bull last */
+const DRANK={20:0,16:1.2,8:1.5,18:1.6,12:1.8,10:1.8,4:2,6:2.1,14:2.1,2:2.3,25:3,1:3.2};
+const FIN=THROWS.filter(t=>t.m===2).map(t=>({...t,c:DRANK[t.s]??2.6}));
 const memo={};
 function best(rem,n){
   const k=rem+'_'+n;
@@ -1137,7 +1173,7 @@ function botTarget(rem,left,dbl){
   if(rem>=100)return T20;
   /* no finish with the darts left: set up a favourite double */
   let pick=null,cost=1e9;
-  for(const t of THROWS){const l=rem-t.v;if(l>=2&&l<=40&&l%2===0){const c=(DRANK[l/2]??1.1)+t.c;if(c<cost){cost=c;pick=t;}}}
+  for(const t of THROWS){const l=rem-t.v;if(l>=2&&l<=40&&l%2===0){const c=(DRANK[l/2]??2.6)+t.c;if(c<cost){cost=c;pick=t;}}}
   if(pick)return pick;
   return rem>60?T20:{s:Math.max(1,Math.min(20,rem-32)),m:1,v:Math.max(1,Math.min(20,rem-32))};
 }
@@ -1248,14 +1284,22 @@ const PAY_ON=false;   /* switch on once Stripe is connected: then an ended free 
 const PRICE='£3.99',PRICE_Y='£29.99';
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const isPro=()=>{const s=CLOUD.sub;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
-const proOK=()=>!PAY_ON||isPro();
+const BETA=true;            /* while in beta: unlimited games for everyone */
+const FREE_GAMES=10;        /* after beta: free accounts get 10 games a month, Pro is unlimited */
+const proOK=()=>true;       /* every feature is free; only the number of games is limited after beta */
+const monthKey=()=>{const d=new Date();return 'darts-games-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+(CLOUD.user?CLOUD.user.id:'guest');};
+const gamesThisMonth=()=>store.get(monthKey())||0;
+const gamesLeft=()=>BETA||isPro()?Infinity:Math.max(0,FREE_GAMES-gamesThisMonth());
 const PRO_FREE_BOTS=5,FREE_CLIPS=5;
-function needPro(why){if(proOK())return false;S.planWhy=why;S.screen='plan';return true;}
-const planLabel=()=>{const s=CLOUD.sub||{},d=planDaysLeft();return s.status==='lifetime'?'Pro for life':s.status==='active'?'Pro':d?`Pro free trial · ${d} day${d===1?'':'s'} left`:'Free';};
+function needPro(why){return false;}
+const planLabel=()=>{const s=CLOUD.sub||{};if(s.status==='lifetime')return 'Pro for life';if(s.status==='active')return 'Pro';if(BETA)return 'Beta: unlimited free games';const l=gamesLeft();return `Free plan: ${l} of ${FREE_GAMES} games left this month`;};
 const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return null;return Math.max(0,Math.ceil((new Date(s.trial_ends_at)-Date.now())/864e5));};
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
-  if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. You also get a month of Pro free, no card needed.';return false;}
+  if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
+  const g0=o||setupOpts();
+  if(!g0.training&&!g0.rr&&!g0.league&&gamesLeft()<=0){S.planWhy=`You’ve played your ${FREE_GAMES} free games this month. Go Pro for unlimited games, or carry on next month.`;S.screen='plan';return false;}
+  if(!g0.training)store.set(monthKey(),gamesThisMonth()+1);
   cancelBot();
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);S.camStat={};
   S.walk=null;if(Object.keys(S.g.bots||{}).length)startWalk(0);else if(!S.silent)setTimeout(()=>say('Game on!'),300);
@@ -1676,23 +1720,21 @@ const boardSvg=miniBoard(null);
 
 function homeNav(){
   const dl=planDaysLeft();
-  const tb=dl!=null&&dl<=7?`<div class="trialbar"><span>Your Pro free trial ends in <b>${dl} day${dl===1?'':'s'}</b>. After that you keep the Free plan, or stay on Pro for ${PRICE} a month.</span><button class="sm" data-a="nav" data-v="plan">See plans</button></div>`:'';
+  const gl=gamesLeft();const tb=!BETA&&gl<=3&&CLOUD.user?`<div class="trialbar"><span>${gl?`<b>${gl} free game${gl===1?'':'s'}</b> left this month.`:'You’ve used this month’s free games.'} Pro is unlimited for ${PRICE} a month.</span><button class="sm" data-a="nav" data-v="plan">See plans</button></div>`:'';
   SHELL=true;const g=NAVGROUP[S.screen]||'';
   const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Clips'],['account','me','Profile']];
   const grp=k=>k==='recs'?'recs':k==='account'?'me':k;
   const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Recordings'],null,['league','league','League'],['rr','rr','Round robin'],['link','link','Link devices'],['guide','guide','Phone camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
-  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><i></i>Darts</div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
+  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="ao-64.png" alt="">Auto Oche</div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
   <nav class="tabbar" aria-label="Main">${tabs.map(([k,i,t])=>`<button class="${g===grp(k)?'on':''}" data-a="nav" data-v="${k}" aria-current="${g===grp(k)?'page':'false'}">${ico(i)}<span>${t}</span></button>`).join('')}</nav>`;
   return nav+tb;
 }
 function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd</button><button data-a="caller" class="${SND.caller?'on':''}">Caller voice</button></div><p class="note" style="margin-top:8px">Bots walk on to their own tune, and a caller reads out every score.</p>
-      ${SND.caller&&window.speechSynthesis?`<div class="vrow"><label for="vsel">Caller voice</label><select id="vsel">${englishVoices().map(v=>`<option value="${esc(v.name)}" ${callerVoice()&&callerVoice().name===v.name?'selected':''}>${esc(v.name.replace(/^Microsoft |\s*-\s*English.*$/g,''))}${/natural/i.test(v.name)?' ★':''}</option>`).join('')||'<option>Default voice</option>'}</select><button data-a="vtest">Test</button></div>
-      <div class="vrow"><label for="vrate">Speed</label><input id="vrate" type="range" min="0.7" max="1.3" step="0.05" value="${SND.rate||1}"></div>
-      <p class="note">★ natural voices sound best. Microsoft Edge has the most natural British voices.</p>`:''}</div>`;}
+      ${SND.caller&&window.speechSynthesis?`<div class="vrow"><span class="note" style="flex:1">The caller uses a British English voice.</span><button data-a="vtest">Hear the caller</button></div>`:''}</div>`;}
 function viewSetup(){
   const c=S.cfg,bot=c.vsBot;
   const list=bot?[c.friends[0]]:c.friends;
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
     <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
@@ -1737,27 +1779,28 @@ const IC={
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
 };
-const proTag=()=>proOK()?'':'<span class="protag">Pro</span>';
+const proTag=()=>'';
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const NAVGROUP={home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
+const NAVGROUP={profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
-function avatarHtml(){const n=signedIn()?meName():'';return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
+function avatarHtml(){const n=signedIn()?meName():'';if(n&&CLOUD.profile.avatar_url)return `<img class="avatar" src="${esc(CLOUD.profile.avatar_url)}" alt="">`;return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
 
 /* free photos from Unsplash (Unsplash License), shown under a light colour wash */
 const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=70`;
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><i></i>Darts<small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function viewLanding(){
   const feat=(t,d)=>`<div class="lf"><b>${t}</b><span>${d}</span></div>`;
-  return `<header class="top appbar landbar"><div class="brand num"><i></i>Darts</div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche</div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
+    <img class="lbanner" src="ao-banner.jpg" alt="Auto Oche">
     <section class="lhero"${timg('t-league')}>
       <div class="lh-in"><small>Your board. Your broadcast.</small><h1 class="num">Camera scoring<br>like on TV</h1>
       <p>Point a phone at your dartboard and every dart is scored for you. Sky-style scoreboard, a darts caller, walk-ons, bots, leagues and recordings you can share.</p>
       <div class="lcta"><button class="go" data-a="goreg">Create free account</button><button data-a="nav" data-v="account">Log in</button></div>
-      <p class="lprice">Free to play. Every new account gets a month of Pro free, then Pro is ${PRICE} a month if you want it. No card needed.</p></div>
+      <p class="lprice">${BETA?'Free while we’re in beta: unlimited games, no card needed.':`Free to play: ${FREE_GAMES} games a month with full stats. Pro is unlimited for ${PRICE} a month.`}</p></div>
       ${boardSvg}
     </section>
     <div class="lfeat">
@@ -1841,7 +1884,7 @@ function viewFriend(){
 }
 function viewSettings(){
   return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
-    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every leg</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">While the camera is on, each leg is recorded with the scoreboard and saved to Recordings when the leg ends. Free keeps your newest ${FREE_CLIPS} clips; Pro keeps 40 and backs them up to your account.</p></div>
+    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">While the camera is on, the whole match is recorded with the scoreboard. 180s, ton-plus finishes and nine-darters are cut into their own clips automatically. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
     <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
       <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
     <div class="blk"><h3>App</h3><p class="note">${INSTALL.ev?'Install it so it opens like an app, full screen, from your desktop or home screen.':'To install: in Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen.'}</p>${INSTALL.ev?'<div class="row" style="margin-top:8px"><button data-a="install" class="instb">Install app</button></div>':''}</div>
@@ -2022,7 +2065,7 @@ function viewLink(){
   return `${topBar('Link devices')}${homeNav()}<div class="setup home2">${body}</div>`;
 }
 function viewViewer(){
-  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
+  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
   if(!S.g||!S.legs||!S.legs.length)return `${top}<div class="setup"><div class="blk"><p class="note">${esc(LINK.status||'Connected')}. Waiting for a match to start on the main screen…</p></div></div>`;
   const p=curP(),mw=matchWinner();
   const turn=`<div class="turn" style="color:${PCOL[p]}">${mw>=0?esc(S.g.names[mw])+' wins!':esc(S.g.names[p])+'’s turn to throw!'}</div>`;
@@ -2032,7 +2075,7 @@ function viewViewer(){
 function viewBoardCam(){
   const live=CV.src&&CV.src.kind==='live';
   const who=S.g&&S.legs&&S.legs.length?(leg().winner!=null?'Leg over':isBot(curP())?S.g.names[curP()]+' (bot) is throwing':S.g.names[curP()]+' to throw'):'Waiting for a match on the main screen';
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px">${camView(false)}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${esc(who)}</b></div>
     ${live&&CV.cams&&CV.cams.length>1?`<label class="camsel">Camera <select id="camsel">${CV.cams.map((d,i)=>`<option value="${esc(d.deviceId)}" ${d.deviceId===CV.camId?'selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('')}</select></label>`:''}
@@ -2040,7 +2083,7 @@ function viewBoardCam(){
     <p class="note" style="margin:0 12px">${esc(LINK.status)}. Darts this phone sees are scored on the main screen. Keep it on charge with the screen on.</p></div>${overlay()}`;
 }
 function viewPlayerCam(){
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px"><div id="pslot" class="camwrap" style="aspect-ratio:16/9"></div>
     <div class="stat ${LINK.pc&&LINK.pc.connectionState==='connected'?'':'move'}"><i></i><span>${esc(LINK.status||'Starting camera…')}</span></div>
     <div class="cbtns" style="grid-template-columns:1fr 1fr"><button data-a="pflip">Switch camera</button><button data-a="pretry">Reconnect</button></div>
@@ -2131,16 +2174,17 @@ function viewAdmin(){
   </div>`;
 }
 function viewPlan(){
-  const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime',d=planDaysLeft();
-  const F=[['Camera auto-scoring and manual scoring',1,1],['301, 501 and 701 with sets and legs',1,1],['Play friends, up to four at a board',1,1],['Bots',`Levels 1 to ${PRO_FREE_BOTS}`,'All 10 levels'],['Phone on the board, TV as the scoreboard, iPads to watch',1,1],['Solo 501 practice',1,1],['Stats','Last 30 days','All time, with heat map and trends'],['Recordings of every leg',`Newest ${FREE_CLIPS}, on this device`,'Newest 40, backed up to your account'],['Caller','Calls the scores','Calls your name too'],['Leagues with promotion and relegation',0,1],['Round robins',0,1],['Checkout practice',0,1],['Player camera on the TV',0,1]];
+  const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime';
+  const F=[['Camera auto-scoring and manual scoring',1,1],['Every game mode: bots, friends, leagues, round robins, practice',1,1],['Phone on the board, TV as the scoreboard, player camera',1,1],['Full stats and your public profile',1,1],['Recordings and highlight clips',1,1],['Games',`${FREE_GAMES} a month`,'Unlimited']];
   const cell=v=>v===1?'<span class="yes" aria-label="Included">✓</span>':v===0?'<span class="no" aria-label="Not included">–</span>':`<span class="txt">${v}</span>`;
   return `${topBar('Plans')}${homeNav()}<div class="setup home2 shell-page">
-    ${S.planWhy?`<div class="amsg">${esc(S.planWhy)} You can still play everything else on Free.</div>`:''}
+    ${S.planWhy?`<div class="amsg">${esc(S.planWhy)}</div>`:''}
+    ${BETA?`<div class="betabox"><span class="betatag">Beta</span><div><b>Unlimited games for everyone while we’re in beta</b><p class="note">Thanks for helping us test Auto Oche. When beta ends, the Free plan keeps ${FREE_GAMES} games a month, and Pro is unlimited.</p></div></div>`:''}
     <section class="plans">
-      <div class="plancard ${!pro&&!d?'cur':''}"><h3>Free</h3><p class="price"><b class="num">£0</b></p><p class="note">Play properly, for good.</p>${!pro&&!d?'<span class="curtag">Your plan</span>':''}</div>
-      <div class="plancard pro ${pro||d?'cur':''}"><h3>Pro</h3><p class="price"><b class="num">${PRICE}</b><span>a month</span></p><p class="note">or ${PRICE_Y} a year, which saves 37%. The first month is free for every new account.</p>
-        ${s.status==='lifetime'?'<span class="curtag">Pro for life</span>':s.status==='active'?'<span class="curtag">Your plan</span>':d?`<span class="curtag">Free trial · ${d} day${d===1?'':'s'} left</span>`:''}
-        ${pro?'':`<div class="row" style="margin-top:12px"><button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'}>${PAY_ON?'Go Pro':'Pro sign-up opens soon'}</button></div>`}</div>
+      <div class="plancard ${!pro?'cur':''}"><h3>Free</h3><p class="price"><b class="num">£0</b></p><p class="note">${FREE_GAMES} games a month, with every mode and full stats.</p>${!pro?'<span class="curtag">Your plan</span>':''}</div>
+      <div class="plancard pro ${pro?'cur':''}"><h3>Pro</h3><p class="price"><b class="num">${PRICE}</b><span>a month</span></p><p class="note">or ${PRICE_Y} a year, which saves 37%. Unlimited games.</p>
+        ${s.status==='lifetime'?'<span class="curtag">Pro for life</span>':s.status==='active'?'<span class="curtag">Your plan</span>':''}
+        ${pro?'':`<div class="row" style="margin-top:12px"><button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'}>${PAY_ON?'Go Pro':BETA?'Not needed during beta':'Pro sign-up opens soon'}</button></div>`}</div>
     </section>
     <section class="blk"><h3>What you get</h3><div class="cmp" role="table">
       <div class="cmprow head" role="row"><span></span><span>Free</span><span>Pro</span></div>
@@ -2265,6 +2309,7 @@ async function onSignedIn(){
   }
   await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends(),cloudLoadPlan()]);
   try{await sb.rpc('touch_seen');}catch(e){}
+  profileStatsSoon();
   appEvent('open',true);
   cloudPushAll();cloudLoadClips();
   if(S.screen==='account'&&CLOUD.tab!=='newpass')S.screen='home';
@@ -2378,13 +2423,13 @@ function viewAccount(){
   if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Accounts need an internet connection. You can keep playing; your games are saved on this device.</p></div>`;
   else if(signedIn()){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
-    body=`<div class="welcome"><div><small>Signed in as @${esc(p.username)}</small><h2>${esc(p.display_name)}</h2><p>Your games, league, round robins, settings and recordings are saved to your account.</p></div>${boardSvg}</div>
+    body=`${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
     <div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
-      ${CLOUD.friends.length?CLOUD.friends.map(f=>{const c=statSet(CLOUD.friendEntries.filter(x=>x.name===f.display_name));return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}${c.avg?` · avg ${c.avg.toFixed(1)}`:''}</small><button data-a="fstats" data-v="${esc(f.display_name)}">Stats</button><button data-a="frem" data-v="${f.id}">Remove</button></div>`;}).join(''):'<p class="note">No friends yet. Search for their username below.</p>'}
+      ${CLOUD.friends.length?CLOUD.friends.map(f=>{const c=statSet(CLOUD.friendEntries.filter(x=>x.name===f.display_name));return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}${c.avg?` · avg ${c.avg.toFixed(1)}`:''}</small><button data-a="openprof" data-v="${f.id}">Profile</button><button data-a="frem" data-v="${f.id}">Remove</button></div>`;}).join(''):'<p class="note">No friends yet. Search for their username below.</p>'}
       ${out.length?`<p class="note">Waiting for: ${out.map(f=>esc(f.display_name)).join(', ')}</p>`:''}
       <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>
-      ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
+      ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button data-a="openprof" data-v="${f.id}">Profile</button>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
     </div>
     <div class="blk"><h3>Your plan</h3><p class="note">${planLabel()}.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="plan">See plan</button></div></div>
     <div class="row"><button data-a="signout">Log out</button></div>`;
@@ -2402,6 +2447,49 @@ function viewAccount(){
     </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
   }
   return `${topBar('Account')}${signedIn()?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+}
+
+
+/* ---------- public player profiles (photo, bio, career stats) ---------- */
+function myPublicStats(){
+  const me=(CLOUD.profile&&CLOUD.profile.display_name||'').toLowerCase();if(!me)return null;
+  const c=statSet(localHist().filter(x=>x.name.toLowerCase()===me&&x.mode!=='training'));
+  return{games:c.n,wins:c.wins,avg:c.avg?+c.avg.toFixed(2):null,f9:c.f9?+c.f9.toFixed(2):null,t180:c.t180,t140:c.t140,hi:c.hi||0,cop:c.cop!=null?+c.cop.toFixed(1):null,bestLeg:c.bestLeg<Infinity?c.bestLeg:null,legs:c.lf};
+}
+let statsT=null;
+function profileStatsSoon(){if(!signedIn())return;clearTimeout(statsT);statsT=setTimeout(async()=>{const st=myPublicStats();if(!st)return;try{await CLOUD.sb.from('profiles').update({stats:st,stats_at:new Date().toISOString()}).eq('id',CLOUD.user.id);CLOUD.profile.stats=st;}catch(e){}},3000);}
+const PROF={u:null,loading:false};
+async function openProfile(id){
+  S.screen='profile';PROF.u=null;PROF.id=id;PROF.loading=true;render();
+  try{const{data}=await CLOUD.sb.from('profiles').select('id,username,display_name,avatar_url,bio,stats,created_at').eq('id',id).maybeSingle();PROF.u=data;}catch(e){}
+  PROF.loading=false;render();
+}
+function avatarBig(p,size){const n=(p&&(p.display_name||p.username)||'?').trim();return p&&p.avatar_url?`<img class="pavatar" src="${esc(p.avatar_url)}" alt="" style="width:${size}px;height:${size}px">`:`<span class="pavatar ph" style="width:${size}px;height:${size}px;font-size:${size*.42}px">${esc(n[0].toUpperCase())}</span>`;}
+function profileCard(p,mine){
+  const st=(mine?myPublicStats():p.stats)||{},n=v=>v==null||v===''?'–':v;
+  const box=(t,v,sub)=>`<div class="kpi"><span>${t}</span><b class="num">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  return `<section class="phead">${avatarBig(p,96)}<div><h2>${esc(p.display_name||p.username)}</h2><p class="note">@${esc(p.username)} · joined ${new Date(p.created_at).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</p>${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}
+      ${mine?`<div class="row tight" style="margin-top:10px"><label class="btn sm" for="avfile">Change photo</label><input id="avfile" type="file" accept="image/*" hidden><button class="sm" data-a="editbio">${p.bio?'Edit bio':'Add a bio'}</button></div>`:''}</div></section>
+    <div class="kpis4">${box('Average',n(st.avg),st.f9?`First 9: ${st.f9}`:'')}${box('Games played',n(st.games),st.games?`${st.wins||0} won · ${Math.round((st.wins||0)/st.games*100)}%`:'')}${box('180s',n(st.t180),st.t140?`${st.t140} × 140+`:'')}${box('Best checkout',st.hi?st.hi:'–',st.cop!=null?`Checkout ${st.cop}%`:'')}</div>
+    <div class="kpis4 small">${box('Best leg',st.bestLeg?st.bestLeg+' darts':'–')}${box('Legs won',n(st.legs))}${box('Checkout %',st.cop!=null?st.cop+'%':'–')}${box('First 9 average',n(st.f9))}</div>`;
+}
+function viewProfile(){
+  const p=PROF.u;
+  return `${topBar('Player')}${homeNav()}<div class="setup home2 shell-page">${PROF.loading?'<p class="note">Loading…</p>':p?profileCard(p,CLOUD.user&&p.id===CLOUD.user.id):'<div class="blk"><p class="note">This player couldn’t be found.</p></div>'}
+    ${p&&CLOUD.user&&p.id!==CLOUD.user.id?`<div class="row">${CLOUD.friends.some(f=>f.id===p.id)?'<span class="note">You’re friends</span>':CLOUD.requests.some(f=>f.id===p.id)?'<span class="note">Friend request sent</span>':`<button class="go" data-a="fadd" data-v="${p.id}" style="max-width:260px">Add friend</button>`}</div>`:''}</div>`;
+}
+async function uploadAvatar(file){
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});
+    const k=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=400;
+    c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,400,400);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+    const path=`${CLOUD.user.id}/avatar-${Date.now()}.jpg`;
+    const up=await CLOUD.sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;
+    const url=CLOUD.sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+    const r=await CLOUD.sb.from('profiles').update({avatar_url:url}).eq('id',CLOUD.user.id);if(r.error)throw r.error;
+    CLOUD.profile.avatar_url=url;toast('Profile photo updated');render();
+  }catch(e){toast('Couldn’t upload that photo: '+(e.message||e),5000);}
 }
 
 /* ---------- small messages and an error log (sent with Export test data) ---------- */
@@ -2429,10 +2517,14 @@ async function loadClips(){
 function viewRecs(){
   if(!CLIPS.loaded)loadClips();
   const share=c=>{try{return navigator.canShare&&navigator.canShare({files:[new File([c.blob],c.name,{type:c.blob.type})]});}catch(e){return false;}};
-  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?'No recordings yet. Tap ● Record during a match and your clips are saved here, scoreboard and all.':'Loading…'}</p></div>`:
-    `<div class="clips">${CLIPS.list.map(c=>`<div class="clip"><video src="${c.url}" controls playsinline preload="metadata"></video>
-      <div class="cm"><b>${esc(c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB</small></div>
-      <div class="row">${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipdl" data-v="${c.id}">Save to device</button><button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`).join('')}</div>`;
+  const item=c=>`<div class="clip ${c.kind||''}"><video src="${c.url}" controls playsinline preload="metadata"></video>
+      <div class="cm">${c.kind==='hl'?`<span class="hltag">${esc((c.title||'').split(' · ')[0])}</span>`:''}<b>${esc(c.kind==='hl'?(c.title||'').split(' · ').slice(1).join(' · ')||c.title:c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${c.secs?` · ${c.secs>=60?Math.floor(c.secs/60)+' min ':''}${c.secs%60} s`:''} · ${(c.size/1048576).toFixed(1)} MB</small></div>
+      <div class="row"><button class="ok" data-a="cliproll" data-v="${c.id}">${share(c)?'Save to camera roll':'Save to device'}</button>${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`;
+  const hl=CLIPS.list.filter(c=>c.kind==='hl'),full=CLIPS.list.filter(c=>c.kind==='full'),other=CLIPS.list.filter(c=>c.kind!=='hl'&&c.kind!=='full');
+  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?'Nothing yet. Turn the camera on in a match: the whole match is recorded, and every 180, ton-plus finish and nine-darter gets its own clip here.':'Loading…'}</p></div>`:
+    `${hl.length?`<h2 class="sec">Highlights</h2><div class="clips">${hl.map(item).join('')}</div>`:''}
+     ${full.length?`<h2 class="sec">Full matches</h2><div class="clips">${full.map(item).join('')}</div>`:''}
+     ${other.length?`<h2 class="sec">Your clips</h2><div class="clips">${other.map(item).join('')}</div>`:''}`;
   return `${topBar('Recordings')}${homeNav()}<div class="setup home2 dash">${body}
     ${signedIn()?cloudClipsHtml():'<p class="note">Recordings are kept in the app on this device. <button class="ghost inl" data-a="nav" data-v="account">Log in</button> to back them up to your account and watch them on any device.</p>'}</div>`;
 }
@@ -2485,7 +2577,7 @@ function recordMatch(){
     const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.push(e);
   });
   store.set(HKEY,h.slice(-500));
-  cloudPushSoon();
+  cloudPushSoon();profileStatsSoon();
 }
 function statSet(m){
   const sum=f=>m.reduce((a,x)=>a+(x[f]||0),0),avgOf=x=>x.darts?x.pts/x.darts*3:0;
@@ -2578,7 +2670,7 @@ function viewStats(){
       <div class="blk"><h3>Recent matches</h3><table><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Avg</th></tr></thead><tbody>${cur.slice(-10).reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${esc(x.opp)}${x.league?' <small class="lg2">league</small>':''}</td><td class="${x.won?'hl':''}">${x.won?'W':'L'} ${x.lf}–${x.la}</td><td>${c.avgOf(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
     }
   }
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${body}</div>`;
 }
 function drawAvgChart(){
   const box=document.getElementById('avgc');if(!box||!DASH)return;
@@ -2672,7 +2764,7 @@ function viewLeague(){
     ${last?`<div class="blk"><h3>Round ${L.round} results</h3>${last.map(f=>`<div class="fx ${f.a===0||f.b===0?'me':''}"><span>${esc(L.players[f.a].name===L.you&&f.a===0?L.you:L.players[f.a].name)}</span><b class="num">${f.res[0]} – ${f.res[1]}</b><span>${esc(f.b===0?L.you:L.players[f.b].name)}</span></div>`).join('')}</div>`:''}
     <button class="ghost" data-a="lreset">Leave league and start again</button>`;
   }
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
 }
 const levelAvg=lv=>{const i=Math.max(0,Math.min(9,Math.floor(lv)-1)),j=Math.min(9,i+1),f=Math.max(0,Math.min(1,lv-Math.floor(lv)));return BOT_LEVELS[i].avg+(BOT_LEVELS[j].avg-BOT_LEVELS[i].avg)*f;};
 
@@ -2764,7 +2856,7 @@ if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=()=>{con
 const VOICE_PREF=[/Ryan.*Natural/i,/Thomas.*Natural/i,/Alfie.*Natural/i,/Elliot.*Natural/i,/Google UK English Male/i,/Daniel/i,/Arthur/i,/Oliver/i,/George/i,/Ryan/i];
 const englishVoices=()=>voices.filter(v=>/^en/i.test(v.lang));
 function callerVoice(){
-  if(SND.voice){const v=voices.find(v=>v.name===SND.voice);if(v)return v;}
+  /* one caller: the best British English male voice on the device */
   for(const re of VOICE_PREF){const v=voices.find(v=>re.test(v.name)&&/^en/i.test(v.lang));if(v)return v;}
   return voices.find(v=>/en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
 }
@@ -2836,6 +2928,7 @@ function walkView(){
 
 
 /* ---------- broadcast recording: picture + scoreboard + crowd, saved as a video ---------- */
+const BRAND_IMG={strip:Object.assign(new Image(),{src:'ao-strip.png'}),emblem:Object.assign(new Image(),{src:'ao-192.png'})};
 const REC={mr:null,chunks:[],cv:null,cx:null,t0:0,timer:null,flash:null,boardKey:'',boardImg:null,mime:'',blob:null,url:''};
 function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;}catch(e){}return'';}
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
@@ -2869,7 +2962,7 @@ function drawBugCanvas(x,W,H){
   x.fillStyle='#12151b';x.fillRect(X,Y+headH+rowH*n,w,footH);
   const foot=lg?`${DIVS[L.div].name} · Season ${L.season}`:`${S.g.start} · ${S.g.dbl?'double out':'straight out'}${sets?` · Set ${curSet()+1}`:''}`;
   x.fillStyle='#e6ebf2';x.textAlign='left';x.font=`500 ${11.5*k}px ${F}`;x.fillText(foot,X+10*k,Y+headH+rowH*n+footH/2);
-  x.fillStyle='#fff';rr(x,X+w-58*k,Y+headH+rowH*n+4*k,50*k,footH-8*k,3*k);x.fill();x.fillStyle='#111';x.textAlign='center';x.font=`800 ${10*k}px ${F}`;x.fillText('DARTS',X+w-33*k,Y+headH+rowH*n+footH/2+1);
+  {const im=BRAND_IMG.strip;if(im&&im.complete&&im.naturalWidth){const ih=footH-6*k,iw=ih*im.naturalWidth/im.naturalHeight;x.drawImage(im,X+w-iw-6*k,Y+headH+rowH*n+3*k,iw,ih);}}
   x.restore();
   S.g.names.forEach((_,i)=>{const r=routeFor(i);if(!r)return;const ry=Y+headH+i*rowH;x.font=`700 ${14*k}px ${F}`;const tw=x.measureText(r).width+16*k;
     rr(x,X-tw,ry,tw+8*k,rowH,6*k);x.fillStyle=i===p?'#262c38':'#1b1f27';x.fill();x.fillStyle=i===p?'#ffd23f':'#fff';x.textAlign='center';x.font=`800 ${15*k}px ${F}`;x.fillText(r,X-tw/2,ry+rowH/2+1);});
@@ -2893,51 +2986,96 @@ function recFrame(){
   if(f&&performance.now()-f.t<1600){const a=Math.min(1,(1600-(performance.now()-f.t))/300);x.save();x.globalAlpha=a;x.font=`900 ${f.big?H*.28:H*.12}px "Nunito Sans",sans-serif`;x.textAlign='center';x.textBaseline='middle';
     if(!f.big){const tw=x.measureText(f.text).width+H*.05;x.fillStyle='rgba(0,0,0,.65)';rr(x,W/2-tw/2,H/2-H*.08,tw,H*.16,H*.02);x.fill();}
     x.fillStyle=f.color||'#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;x.fillText(f.text,W/2,f.big?H*.42:H/2);x.restore();}
-  x.fillStyle='rgba(255,255,255,.85)';x.font=`800 ${H*.025}px "Nunito Sans",sans-serif`;x.textAlign='right';x.textBaseline='top';x.fillText('DARTS',W-H*.03,H*.03);
+  {const im=BRAND_IMG.emblem;if(im&&im.complete&&im.naturalWidth){const sz=H*.11;x.globalAlpha=.9;x.drawImage(im,W-sz-H*.025,H*.025,sz,sz);x.globalAlpha=1;}}
 }
-function startRec(auto){
-  const mime=recMime();REC.auto=!!auto;REC.leg=S.legs?S.legs.length:0;
-  if(!mime||!HTMLCanvasElement.prototype.captureStream){setStatus('This browser can’t record video. Use Chrome or Edge on the laptop.','err');return;}
+/* ---------- recording ----------
+   One picture (camera + scoreboard + captions) feeds up to three recorders:
+   - full: the whole match, recorded automatically while the camera is on
+   - hl:   one visit at a time; kept only when it's a highlight (180, ton-plus finish, nine-darter), otherwise thrown away
+   - man:  the Record button, any time */
+function ensureComp(){
+  if(REC.stream)return true;
+  if(!recMime()||!HTMLCanvasElement.prototype.captureStream)return false;
   REC.cv=document.createElement('canvas');REC.cv.width=1280;REC.cv.height=720;REC.cx=REC.cv.getContext('2d');
   const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];
   try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;tracks.push(...d.stream.getAudioTracks());}}catch(e){}
-  REC.chunks=[];REC.mime=mime;
-  REC.mr=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:auto?2.5e6:5e6});
-  REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data);};
-  REC.mr.onstop=()=>{REC.blob=new Blob(REC.chunks,{type:mime.split(';')[0]});if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(REC.blob);
-    REC.saved=null;const id=Date.now(),name=clipName();
-    const auto=REC.auto,legNo=REC.leg;
-    const clipRec={id,name,title:S.g?(auto&&legNo?`Leg ${legNo} · `:'')+scoreLine():'Darts',blob:REC.blob,size:REC.blob.size,mime:REC.blob.type,auto};
-    if(REC.blob.size<20000)return;   /* nothing worth keeping */
-    if(signedIn()&&proOK())cloudUploadClip(clipRec).then(ok=>{REC.cloud=ok;render();});
-    clipPut(clipRec).then(()=>{REC.saved=true;CLIPS.loaded=false;try{navigator.storage?.persist?.();}catch(e){}if(auto){toast(`Leg ${legNo} saved to Recordings`);trimAutoClips();}render();},()=>{REC.saved=false;if(auto)toast('Couldn’t save the recording on this device',5000);render();});
-    if(!auto){S.clip=true;render();}};
-  REC.mr.start(1000);REC.t0=Date.now();
-  const loop=()=>{if(!REC.mr||REC.mr.state!=='recording')return;try{recFrame();}catch(e){}REC.raf=setTimeout(loop,33);};loop();
-  REC.timer=setInterval(()=>{const b=document.querySelector('[data-a=rec]');if(b)b.textContent=(REC.auto?'● REC ':'■ Stop ')+recTime();},500);
+  REC.stream=new MediaStream(tracks);REC.mime=recMime();
+  const loop=()=>{if(!REC.stream)return;if(REC.live.length){try{recFrame();}catch(e){}}REC.raf=setTimeout(loop,33);};loop();
+  return true;
 }
-const recTime=()=>{const t=Math.floor((Date.now()-REC.t0)/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;};
-function stopRec(manual){if(!REC.mr)return;if(manual&&REC.auto)REC.skipLeg=S.legs.length;clearInterval(REC.timer);clearTimeout(REC.raf);try{REC.mr.stop();}catch(e){}try{if(REC.adest&&OUTN)OUTN.disconnect(REC.adest);}catch(e){}REC.mr=null;}
-const recOn=()=>!!(REC.mr&&REC.mr.state==='recording');
-/* record every leg automatically while the camera is on; each leg is saved to Recordings when it ends */
+REC.live=[];
+function newRec(kind,meta,bps){
+  if(!ensureComp())return null;
+  const r={kind,meta:meta||{},chunks:[],t0:Date.now(),keep:kind!=='hl'};
+  try{r.mr=new MediaRecorder(REC.stream,{mimeType:REC.mime,videoBitsPerSecond:bps||3e6});}catch(e){logErr('rec',e);return null;}
+  r.mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data);};
+  r.mr.onstop=()=>finishRec(r);
+  r.mr.start(1000);REC.live.push(r);
+  return r;
+}
+function endRec(r){if(!r||!r.mr)return;REC.live=REC.live.filter(x=>x!==r);try{if(r.mr.state!=='inactive')r.mr.stop();}catch(e){}}
+function finishRec(r){
+  if(!r.keep||!r.chunks.length)return;
+  const blob=new Blob(r.chunks,{type:REC.mime.split(';')[0]});if(blob.size<20000)return;
+  const id=Date.now()+Math.floor(Math.random()*999),ext=REC.mime.includes('mp4')?'mp4':'webm';
+  const clip={id,name:`auto-oche-${r.meta.slug||r.kind}-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')}.${ext}`,title:r.meta.title||scoreLine(),blob,size:blob.size,mime:blob.type,kind:r.kind,auto:r.kind!=='man',secs:Math.round((Date.now()-r.t0)/1000)};
+  if(r.kind==='man'){REC.blob=blob;if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(blob);REC.saved=null;REC.clipName=clip.name;S.clip=true;}
+  if(signedIn())cloudUploadClip(clip).then(ok=>{if(r.kind==='man'){REC.cloud=ok;render();}});
+  clipPut(clip).then(()=>{if(r.kind==='man')REC.saved=true;CLIPS.loaded=false;try{navigator.storage?.persist?.();}catch(e){}
+      if(r.kind==='hl')toast(`${r.meta.label} clip saved to Recordings`);if(r.kind==='full')toast('Full match saved to Recordings');trimAutoClips();render();},
+    ()=>{if(r.kind==='man')REC.saved=false;toast('Couldn’t save the recording on this device',5000);render();});
+  if(r.kind==='man')render();
+}
+function startRec(){const r=newRec('man',{title:S.g?scoreLine():'Auto Oche',slug:'clip'},5e6);if(!r){setStatus('This browser can’t record video. Use Chrome or Edge.','err');return;}REC.man=r;REC.t0=r.t0;
+  REC.timer=setInterval(()=>{const b=document.querySelector('[data-a=rec]');if(b)b.textContent=recLabel();},500);}
+function stopRec(){if(REC.man){endRec(REC.man);REC.man=null;}clearInterval(REC.timer);render();}
+const recOn=()=>!!(REC.man||REC.full);
+const recTime=()=>{const r=REC.man||REC.full;if(!r)return '0:00';const t=Math.floor((Date.now()-r.t0)/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;};
+const recLabel=()=>REC.man?'■ Stop '+recTime():REC.full?'● REC '+recTime():'● Record';
+setInterval(()=>{if(REC.full&&!REC.man){const b=document.querySelector('[data-a=rec]');if(b)b.textContent=recLabel();}},1000);
 const autoRecOn=()=>S.cfg.autoRec!==false;
+/* what makes a visit a highlight */
+function visitHighlight(lg,v){
+  if(!v||v.bust)return null;
+  const nm=S.g.names[v.p]||'';
+  if(v.checkout){
+    const darts=lg.visits.filter(x=>x.p===v.p).reduce((a,x)=>a+x.n,0);
+    if(darts<=9&&(S.g.start||501)===501)return {label:'Nine-darter',title:`Nine-darter · ${nm}`,slug:'nine-darter'};
+    if(v.total>=100)return {label:`${v.total} finish`,title:`${v.total} checkout · ${nm}`,slug:'ton-plus-finish'};
+  }
+  if(v.total===180)return {label:'180',title:`180 · ${nm}`,slug:'180'};
+  return null;
+}
 function autoRec(){
-  if(!autoRecOn()||LINK.role&&LINK.role!=='host')return;
+  if(LINK.role&&LINK.role!=='host')return;
   const live=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training;
   const camOn=(S.mode==='cam'&&CV.src&&CV.src.kind==='live')||linkBoardCam()||linkPlayerCam();
-  const l=live?leg():null,legOn=l&&l.winner==null&&!l.failed&&!S.walk;
-  if(recOn()&&REC.auto){
-    if(!live||!camOn){stopRec();return;}
-    if(!legOn&&!REC.ending){REC.ending=setTimeout(()=>{REC.ending=null;if(recOn()&&REC.auto)stopRec();},2500);}   /* keep the celebration in */
-    return;
+  const on=autoRecOn()&&live&&camOn&&!S.walk,over=live&&matchWinner()>=0;
+  /* full match */
+  if(REC.full&&(!on&&!over||!live)){endRec(REC.full);REC.full=null;}
+  if(REC.full&&over&&!REC.fullEnding){REC.fullEnding=setTimeout(()=>{REC.fullEnding=null;if(REC.full){endRec(REC.full);REC.full=null;render();}},3500);}
+  if(!REC.full&&on&&!over&&REC.fullFor!==S.matchId){const r=newRec('full',{title:'Full match · '+S.g.names.join(' v '),slug:'full-match'},2.5e6);if(r){REC.full=r;REC.fullFor=S.matchId;r.meta.matchId=S.matchId;}}
+  if(REC.full)REC.full.meta.title='Full match · '+scoreLine();
+  /* highlight clips: one recorder per visit */
+  const key=S.legs.length+':'+(live?leg().visits.length:0);
+  if(!on){if(REC.hl){endRec(REC.hl);REC.hl=null;}REC.hlKey=key;return;}
+  if(REC.hlKey!==key){
+    const prev=REC.hlKey;REC.hlKey=key;
+    if(prev){
+      const[pl]=prev.split(':').map(Number),lg=S.legs[pl-1],v=lg&&lg.visits[lg.visits.length-1],hl=visitHighlight(lg,v),r=REC.hl;REC.hl=null;
+      if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);}setTimeout(()=>{endRec(r);if(!REC.hl&&REC.full&&!over)REC.hl=newRec('hl',{},4e6);},hl?2600:0);}
+      else if(!over)REC.hl=newRec('hl',{},4e6);
+      return;
+    }
   }
-  if(!recOn()&&live&&camOn&&legOn&&REC.skipLeg!==S.legs.length&&!REC.ending)startRec(true);
+  if(!REC.hl&&!over&&REC.full)REC.hl=newRec('hl',{},4e6);
 }
 async function trimAutoClips(){
   try{const db=await clipsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});
-    const keep=proOK()?40:FREE_CLIPS;const list=(proOK()?all.filter(c=>c.auto):all).sort((a,b)=>b.id-a.id);for(const c of list.slice(keep))await clipDel(c.id);}catch(e){}
+    const del=[...all.filter(c=>c.kind==='full').sort((a,b)=>b.id-a.id).slice(10),...all.filter(c=>c.kind==='hl').sort((a,b)=>b.id-a.id).slice(100),...all.filter(c=>c.auto&&!c.kind).sort((a,b)=>b.id-a.id).slice(20)];
+    for(const c of del)await clipDel(c.id);}catch(e){}
 }
-function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `darts-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
+function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `auto-oche-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
 function clipView(){
   const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([REC.blob],clipName(),{type:REC.blob.type})]}));}catch(e){return false;}})();
   return `<div class="ov"><div class="card"><h2>Clip ready</h2><video src="${REC.url}" controls playsinline style="width:100%;border-radius:10px;background:#000"></video>
@@ -3013,7 +3151,7 @@ function bug(){
           <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''}"><i></i><b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
           <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
-        <div class="sk-foot"><span>${esc(foot)}</span><span class="sk-brand"><i></i>DARTS</span></div>
+        <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="ao-strip.png" alt="Auto Oche"></div>
       </div>
     </div>
   </div>`;
@@ -3096,7 +3234,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recOn()?(REC.auto?'● REC ':'■ Stop ')+recTime():'● Record'}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
@@ -3191,12 +3329,12 @@ function render(){
   try{renderInner();}
   catch(e){
     logErr('render',e);
-    try{app.innerHTML=`<div class="top"><div class="brand num"><i></i>Darts<small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
+    try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="ao-64.png" alt="">Auto Oche<small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
   }
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={play:viewPlay,admin:viewAdmin,plan:viewPlan,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
@@ -3249,6 +3387,7 @@ app.addEventListener('submit',e=>{
 });
 app.addEventListener('change',e=>{
   if(e.target.id==='snap'&&e.target.files[0]){loadPhoto(e.target.files[0]);e.target.value='';}
+  if(e.target.id==='avfile'&&e.target.files[0]){uploadAvatar(e.target.files[0]);e.target.value='';}
   if(e.target.id==='camsel')switchCamera(e.target.value);
   if(e.target.id==='vsel'){SND.voice=e.target.value;store.set(SKEY,SND);}
   if(e.target.id==='vrate'){SND.rate=+e.target.value;store.set(SKEY,SND);}
@@ -3267,7 +3406,9 @@ app.addEventListener('click',e=>{
     case 'go':startMatch();break;
     case 'nav':S.planWhy=null;if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
-    case 'autorec':S.cfg.autoRec=v==='1';if(!autoRecOn()&&recOn()&&REC.auto)stopRec();break;
+    case 'openprof':openProfile(v);return;
+    case 'editbio':{const b2=prompt('Your bio (up to 160 characters)',CLOUD.profile.bio||'');if(b2!=null){const t=b2.trim().slice(0,160)||null;CLOUD.sb.from('profiles').update({bio:t}).eq('id',CLOUD.user.id).then(r=>{if(r.error)toast('Couldn’t save your bio',4000);else{CLOUD.profile.bio=t;render();}});}return;}
+    case 'autorec':S.cfg.autoRec=v==='1';break;
     case 'admreload':admLoad();return;
     case 'admf':ADM.f=v;break;
     case 'admmetric':ADM.metric=v;break;
@@ -3306,11 +3447,11 @@ app.addEventListener('click',e=>{
     case 'setlegs':S.cfg.setLegs=+v;break;
     case 'fs':toggleFS();return;
     case 'install':if(INSTALL.ev){INSTALL.ev.prompt();INSTALL.ev.userChoice.finally(()=>{INSTALL.ev=null;render();});}return;
-    case 'rec':if(recOn())stopRec(true);else{startRec(false);}break;
+    case 'rec':if(REC.man)stopRec();else startRec();break;
     case 'clipclose':S.clip=false;break;
     case 'calclear':CV.cal=null;store.set(CALKEY,null);buildMask();b.textContent='Calibration cleared';return;
     case 'lplayh':if(needPro('Leagues are part of Pro.'))break;playLeague();break;
-    case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
+    case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Auto Oche',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
     case 'vtest':{const sv=SND.caller;SND.caller=true;say('Game on!');say('One hundred',{rate:.8,pitch:.8});say('and',{rate:.75,pitch:.8});say('eighty!',{rate:.4,pitch:.72});say('Brad... you require... '+numWords(121));SND.caller=sv;return;}
@@ -3355,6 +3496,11 @@ app.addEventListener('click',e=>{
       else{if(startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'})!==false)leg().start=randFinish();}
       break;}
     case 'clipdel':if(b.dataset.sure){clipDel(+v).then(loadClips);return;}b.dataset.sure=1;b.textContent='Tap again to delete';return;
+    case 'cliproll':{const c=CLIPS.list.find(x=>x.id===+v);if(!c)return;
+      /* phones: the share sheet has "Save video", which puts it in the camera roll / gallery */
+      let ok=false;try{const f=new File([c.blob],c.name,{type:c.blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){ok=true;navigator.share({files:[f]}).catch(()=>{});}}catch(e){}
+      if(!ok){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();toast('Saved to your downloads');}
+      return;}
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
     case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[new File([c.blob],c.name,{type:c.blob.type})],title:'Darts',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
@@ -3415,7 +3561,7 @@ function exportData(){
 }
 
 /* hook for other inputs: dartsApp.addDart(segment, multiplier) */
-window.dartsApp={link:{send:(e,p)=>linkSendReliable(e,p),info:()=>({code:LINK.code,role:LINK.role,out:LINK.out.length,devices:LINK.devices,status:LINK.status})},refineCal,addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
+window.dartsApp={recDbg:()=>({live:REC.live.map(r=>[r.kind,r.keep,r.chunks.length,r.mr&&r.mr.state]),hlKey:REC.hlKey,full:!!REC.full,stream:!!REC.stream,mime:REC.mime}),link:{send:(e,p)=>linkSendReliable(e,p),info:()=>({code:LINK.code,role:LINK.role,out:LINK.out.length,devices:LINK.devices,status:LINK.status})},refineCal,addDart:(s,m)=>{addDart(s,m);render();},state:()=>S,recShot:()=>REC.cv&&REC.cv.toDataURL('image/jpeg',.85),recInfo:()=>REC.blob&&{size:REC.blob.size,type:REC.blob.type},lastDetection:()=>CV.last&&{tip:[CV.last.vx,CV.last.vy],board:[CV.last.bx,CV.last.by],area:CV.last.area,len:CV.last.len,score:CV.last.score}};
 
 function start(data){
   const saved=store.get(KEY);

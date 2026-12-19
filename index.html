@@ -370,6 +370,21 @@ button:disabled{opacity:.3}
 .tile{min-height:150px}
 .credit{text-align:center}.credit a{color:var(--dim)}
 </style>
+
+<style>
+/* epic photo tiles: bright photo, colour tint fading to a dark base for the title, glow, slow zoom */
+.tile{isolation:isolate;background:#0c0e11!important;min-height:170px;padding:18px;box-shadow:0 14px 34px rgba(var(--tint),.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+.t-solo{--tint:240,96,63}.t-friend{--tint:47,140,255}.t-dash{--tint:15,190,160}.t-recs{--tint:255,46,77}.t-set{--tint:150,160,175}.t-league{--tint:242,163,60}.t-off{--tint:90,95,105}
+.tile::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover;transform:scale(1.03);transition:transform .9s cubic-bezier(.2,.7,.2,1);filter:saturate(1.2) contrast(1.08)}
+.tile::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(var(--tint),.10) 0%,rgba(var(--tint),.28) 42%,rgba(8,9,12,.92) 100%),radial-gradient(130% 100% at 50% 0,transparent 45%,rgba(0,0,0,.35))}
+.tile:hover::before,.tile:focus-visible::before{transform:scale(1.1)}
+.tile:hover{box-shadow:0 18px 44px rgba(var(--tint),.38),inset 0 0 0 1px rgba(255,255,255,.18)}
+.tile .tt{font-size:clamp(24px,3vw,32px);letter-spacing:.01em}
+.tile .ts{font-size:13.5px;max-width:26ch}
+.tile .tt::after{content:"";display:block;width:34px;height:3px;margin-top:8px;border-radius:2px;background:rgb(var(--tint));box-shadow:0 0 12px rgb(var(--tint))}
+.t-off{filter:grayscale(.7)}
+@media (prefers-reduced-motion:reduce){.tile::before{transition:none}}
+</style>
 </head>
 <body>
 <div id="app"><p style="padding:24px">Loading scorer…</p></div>
@@ -1224,8 +1239,8 @@ function viewSetup(){
 
 /* free photos from Unsplash (Unsplash License), shown under a light colour wash */
 const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=70`;
-const TILE_IMG={'t-solo':UNS('1759143545929-c0ad90b1f550'),'t-friend':UNS('1559077722-5f542dd079e9'),'t-dash':UNS('1756365394848-9089dce11d54'),
-  't-recs':UNS('1511213966740-24d719a0a814'),'t-set':UNS('1647892924880-8b4528b19696'),'t-league':UNS('1594652634010-275456c808d0'),'t-off':UNS('1559077722-5f542dd079e9')};
+const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
+  't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
 function viewHome(){

@@ -26,6 +26,36 @@ button:disabled{opacity:.3}
 .num{font-family:var(--fd);font-weight:700}
 #app{max-width:600px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app .achip{margin-left:auto;border-radius:999px;padding:6px 14px;font-size:13px;background:#1a1d24;border:1px solid #2a2f3a}
+#app .achip.in{border-color:var(--green);color:var(--green)}
+#app .top .achip+button{margin-left:6px}
+#app .aform{display:grid;gap:12px}
+#app .aform label{display:grid;gap:6px;font-size:13px;color:var(--mut,#9aa3b2)}
+#app .aform input,#app #fsearch,#app #lcode,#app #rrname{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0e1014;color:#fff;font-size:16px}
+#app .amsg{background:#13261b;border:1px solid #2fd27a55;color:#bff2d4;padding:12px 14px;border-radius:12px;margin-bottom:12px;font-size:14px}
+#app .frow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #20242c}
+#app .frow b{font-size:15px}#app .frow small{color:#8b93a3;flex:1}
+#app .frow button{padding:6px 12px;font-size:13px}
+#app .chips{display:flex;flex-wrap:wrap;gap:6px}#app .chips button{padding:6px 12px;font-size:13px;border-radius:999px}
+#app .nextm{display:grid;gap:4px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#1b2433,#121418);border:1px solid #2a3344;margin-bottom:14px}
+#app .nextm small{color:var(--yellow,#ffd23f);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+#app .nextm b{font-size:24px}#app .nextm span{color:#9aa3b2;font-size:13px;margin-bottom:8px}
+#app .fx{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:8px 0;border-bottom:1px solid #1d2128;font-size:14px}
+#app .fx span:last-child{text-align:right}#app .fx b{min-width:56px;text-align:center;color:#9aa3b2}
+#app .fx.me{color:var(--yellow,#ffd23f)}
+#app .codebox{text-align:center;padding:24px;border-radius:18px;background:#101318;border:1px solid #2a2f3a;margin-bottom:14px}
+#app .codebox small{color:#9aa3b2;text-transform:uppercase;letter-spacing:.1em}
+#app .codebox b{display:block;font-size:64px;letter-spacing:.18em;color:var(--yellow,#ffd23f);margin:6px 0}
+#app .codebox p{color:#9aa3b2;font-size:14px;margin:0}
+#app .dev{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+#app .dev div{padding:14px;border-radius:14px;background:#111419;border:1px solid #232833;display:grid;gap:4px}
+#app .dev div.on{border-color:var(--green,#2fd27a)}#app .dev small{color:#8b93a3;font-size:12px}
+#app .dev span{font-size:13px;color:#8b93a3}#app .dev div.on span{color:var(--green,#2fd27a)}
+#app video.pcam{width:100%;height:100%;object-fit:cover;background:#000;display:block;border-radius:0}
+#app .stage video.pcam{position:absolute;inset:0}
+#app .pvb{position:absolute;top:10px;left:10px;z-index:3;padding:6px 12px;font-size:12px;background:#000a;border:1px solid #fff3}
+#app .ghost.inl{display:inline;padding:2px 8px;font-size:13px}
 </style>
 
 <style>
@@ -791,7 +821,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch
 /* ---------- match state ---------- */
 const fresh=()=>({screen:'home',cfg:{friends:['Player 1','Player 2'],vsBot:false,botLv:5,start:501,dbl:true,first:3},g:null,legs:[],cur:[],mode:'dart',mult:1,typed:'',ask:null,err:false,await:false,fix:null,fixMult:1});
 let S;
-const save=()=>store.set(KEY,S);
+const save=()=>{store.set(KEY,S);cloudStateSoon();};
 const leg=()=>S.legs[S.legs.length-1];
 const np=()=>S.g.names.length;
 const curP=()=>(leg().starter+leg().visits.length)%np();
@@ -994,7 +1024,7 @@ function grab(){
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;o[i]=((y?t[i-PW]:t[i])+t[i]+(y<PH-1?t[i+PW]:t[i]))/3;}
   return o;
 }
-const camPaused=()=>S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
+const camPaused=()=>LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const v=CV.video;
@@ -1020,7 +1050,7 @@ function settled(g){
   if(c<minPx){CV.ref=g;if(!paused)idleStatus();return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;
-    if(!paused&&S.cur.length){confirmVisit();render();}
+    if(!paused&&S.cur.length){if(LINK.role==='boardcam'){linkSend('takeout',{});S.cur=[];}else confirmVisit();render();}
     if(!paused)idleStatus();
     return;
   }
@@ -1036,6 +1066,7 @@ function settled(g){
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;
+  if(LINK.role==='boardcam'){linkSend('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([{...sc,cam:1,bx:det.bx,by:det.by}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);
   const d=S.cur[S.cur.length-1];
   if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);}
@@ -1242,7 +1273,7 @@ const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=90
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
+function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div><button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${signedIn()?esc(meName()):'Log in'}</button>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
 function viewHome(){
   const me=(S.cfg.friends[0]||'').trim(),h=history(),mine=me?h.filter(x=>x.name.toLowerCase()===me.toLowerCase()):[];
   const c=mine.length?statSet(mine):null,mf=L&&!L.done?myFixture():null;
@@ -1253,7 +1284,10 @@ function viewHome(){
       ${tile('nav','solo','t-solo','Play solo','League, bots and training')}
       ${tile('nav','friend','t-friend','Play a friend','Side by side at the board, or online')}
       ${tile('nav','stats','t-dash','Dashboard','Averages, doubles, records',c&&c.avg?c.avg.toFixed(1):'')}
+      ${signedIn()?'':tile('nav','account','t-set','Log in or register','Save your stats, league and recordings, and add friends')}
       ${tile('nav','recs','t-recs','Recordings','Your saved clips, ready to share','')}
+      ${tile('nav','rr','t-solo','Round robin',RR&&!RR.done?esc(RR.name)+' · match '+(rrNext()+1)+' of '+RR.fixtures.length:'Everyone plays everyone, with a live table')}
+      ${tile('nav','link','t-recs','Link devices',LINK.role==='host'?'Room '+LINK.code+' is open':'Board camera phone, player camera, iPad viewers')}
       ${tile('nav','settings','t-set','Settings','Caller voice, sound and camera')}
       ${''}${mf?tile('lplayh','','t-league','Next league match',`${esc(L.you)} v ${esc(L.players[mf.f.a===0?mf.f.b:mf.f.a].name)} · ${DIVS[L.div].name}`):tile('nav','league','t-league','League','Start a season against bots')}
     </div><p class="note credit">Photos from <a href="https://unsplash.com/s/photos/darts" target="_blank" rel="noopener">Unsplash</a>.</p></div>`;
@@ -1273,7 +1307,8 @@ function viewFriend(){
   return `${topBar('Play a friend')}${homeNav()}<div class="setup home2">
     <div class="tiles">
       <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
-      <button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming once accounts are switched on.</span></button>
+      <button class="tile t-solo" data-a="nav" data-v="rr"${timg('t-solo')}><span class="tt">Round robin</span><span class="ts">Everyone plays everyone. Live table and fixtures.</span></button>
+      <button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming soon.</span></button>
     </div></div>`;
 }
 function viewSettings(){
@@ -1283,6 +1318,359 @@ function viewSettings(){
     <div class="blk"><h3>App</h3><p class="note">${INSTALL.ev?'Install it so it opens like an app, full screen, from your desktop or home screen.':'To install: in Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen.'}</p>${INSTALL.ev?'<div class="row" style="margin-top:8px"><button data-a="install" class="instb">Install app</button></div>':''}</div>
   </div>`;
 }
+
+
+
+/* ---------- linked screens: one room code joins the main screen, board camera, player camera and viewers ---------- */
+const LINK={id:Math.random().toString(36).slice(2,10),code:null,role:null,ch:null,devices:{},hostId:null,pc:null,pcs:{},stream:null,remoteStream:null,status:'',lastSent:0,sendT:null,facing:'environment'};
+LINK.pvideo=Object.assign(document.createElement('video'),{playsInline:true,muted:true,autoplay:true});LINK.pvideo.setAttribute('playsinline','');
+LINK.ready=null;
+const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const linkBoardCam=()=>LINK.role==='host'&&Object.values(LINK.devices).some(d=>d.role==='boardcam');
+const linkPlayerCam=()=>LINK.role==='host'&&!!LINK.remoteStream;
+function linkSend(event,payload){try{LINK.ch&&LINK.ch.send({type:'broadcast',event,payload:{...payload,from:LINK.id}});}catch(e){}}
+function linkJoin(code,role){
+  if(!CLOUD.sb){LINK.status='Can’t reach the link service. Check the internet connection.';render();return;}
+  linkLeave(true);
+  LINK.code=code;LINK.role=role;LINK.status='Connecting…';LINK.devices={};
+  const ch=CLOUD.sb.channel('darts-room-'+code,{config:{broadcast:{self:false},presence:{key:LINK.id}}});
+  LINK.ch=ch;
+  ch.on('presence',{event:'sync'},()=>{
+    const st=ch.presenceState(),d={};
+    Object.entries(st).forEach(([k,arr])=>{if(k!==LINK.id&&arr[0])d[k]=arr[0];});
+    LINK.devices=d;LINK.hostId=Object.keys(d).find(k=>d[k].role==='host')||(role==='host'?LINK.id:null);
+    if(role==='host')linkSendState(true);
+    if(role==='playercam'&&LINK.hostId&&LINK.stream&&!LINK.pc)pcStartOffer();
+    render();
+  });
+  ch.on('broadcast',{event:'state'},({payload})=>{if(role==='host')return;applyRemoteState(payload);});
+  ch.on('broadcast',{event:'dart'},({payload})=>{if(role==='host')hostDart(payload);});
+  ch.on('broadcast',{event:'takeout'},()=>{if(role==='host'&&S.screen==='game'&&S.cur.length&&!isBot(curP())){confirmVisit();render();}});
+  ch.on('broadcast',{event:'want-state'},()=>{if(role==='host')linkSendState(true);});
+  ch.on('broadcast',{event:'sig'},({payload})=>{if(payload.to===LINK.id)onSignal(payload);});
+  ch.subscribe(st=>{
+    if(st==='SUBSCRIBED'){ch.track({role,at:Date.now()});LINK.status=role==='host'?'Room open':'Connected';if(role!=='host')linkSend('want-state',{});render();}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){LINK.status='Connection problem. Retrying…';render();}
+  });
+}
+function linkLeave(quiet){
+  try{LINK.ch&&CLOUD.sb.removeChannel(LINK.ch);}catch(e){}
+  Object.values(LINK.pcs).forEach(pc=>{try{pc.close();}catch(e){}});LINK.pcs={};
+  try{LINK.pc&&LINK.pc.close();}catch(e){}LINK.pc=null;
+  try{LINK.stream&&LINK.stream.getTracks().forEach(t=>t.stop());}catch(e){}LINK.stream=null;
+  LINK.remoteStream=null;LINK.pvideo.srcObject=null;
+  LINK.ch=null;LINK.code=null;LINK.role=null;LINK.devices={};if(!quiet)LINK.status='';
+}
+/* main screen sends the match after every change (and to anyone who joins) */
+function linkSendState(now){
+  if(LINK.role!=='host'||!LINK.ch)return;
+  const go=()=>{LINK.lastSent=Date.now();linkSend('state',{screen:S.screen,g:S.g,legs:S.legs,cur:S.cur,await:S.await,walk:!!S.walk,matchId:S.matchId,league:S.g&&S.g.league&&L?{div:L.div,season:L.season,players:L.players.map(p=>p.name),rounds:L.rounds,you:L.you}:null});};
+  clearTimeout(LINK.sendT);
+  if(now||Date.now()-LINK.lastSent>300)go();else LINK.sendT=setTimeout(go,300);
+}
+function applyRemoteState(p){
+  if(!p)return;
+  S.g=p.g;S.legs=p.legs||[];S.cur=p.cur||[];S.await=p.await;S.matchId=p.matchId;S.remoteScreen=p.screen;S.remoteWalk=p.walk;
+  if(p.league&&!L)S.remoteLeague=p.league;
+  if(LINK.role==='viewer')S.screen='viewer';
+  if(LINK.role==='boardcam'){CV.ref=CV.ref;}
+  render();
+}
+function hostDart(d){
+  if(S.screen!=='game'||!S.legs.length||leg().winner!=null||isBot(curP())||S.await||S.walk)return;
+  addDart(d.s,d.m);
+  const x=S.cur[S.cur.length-1];if(x){x.cam=1;x.bx=d.bx;x.by=d.by;}
+  CV.acc.n++;showFlash(label(d),d.m);render();
+}
+/* WebRTC: the player camera phone sends video to the main screen */
+async function pcStartOffer(){
+  if(!LINK.hostId||!LINK.stream)return;
+  const pc=new RTCPeerConnection(RTC_CFG);LINK.pc=pc;
+  LINK.stream.getTracks().forEach(t=>pc.addTrack(t,LINK.stream));
+  pc.onicecandidate=e=>{if(e.candidate)linkSend('sig',{to:LINK.hostId,kind:'ice',candidate:e.candidate.toJSON()});};
+  pc.onconnectionstatechange=()=>{LINK.status=pc.connectionState==='connected'?'Live on the main screen':pc.connectionState==='failed'?'Video couldn’t connect. Both devices on the same Wi-Fi?':'Connecting video…';render();if(pc.connectionState==='failed'){try{pc.close();}catch(e){}LINK.pc=null;setTimeout(pcStartOffer,3000);}};
+  const off=await pc.createOffer();await pc.setLocalDescription(off);
+  linkSend('sig',{to:LINK.hostId,kind:'offer',sdp:pc.localDescription.toJSON()});
+}
+async function onSignal(m){
+  try{
+    if(LINK.role==='host'){
+      let pc=LINK.pcs[m.from];
+      if(m.kind==='offer'){
+        try{pc&&pc.close();}catch(e){}
+        pc=new RTCPeerConnection(RTC_CFG);LINK.pcs[m.from]=pc;
+        pc.ontrack=e=>{LINK.remoteStream=e.streams[0];LINK.pvideo.srcObject=LINK.remoteStream;LINK.pvideo.play().catch(()=>{});if(!S.view)S.view='player';render();};
+        pc.onicecandidate=e=>{if(e.candidate)linkSend('sig',{to:m.from,kind:'ice',candidate:e.candidate.toJSON()});};
+        pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)&&LINK.pcs[m.from]===pc){LINK.remoteStream=null;render();}};
+        await pc.setRemoteDescription(m.sdp);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+        linkSend('sig',{to:m.from,kind:'answer',sdp:pc.localDescription.toJSON()});
+      }else if(m.kind==='ice'&&pc)await pc.addIceCandidate(m.candidate);
+    }else if(LINK.pc){
+      if(m.kind==='answer')await LINK.pc.setRemoteDescription(m.sdp);
+      else if(m.kind==='ice')await LINK.pc.addIceCandidate(m.candidate);
+    }
+  }catch(e){}
+}
+async function playerCamStart(){
+  try{
+    try{LINK.stream&&LINK.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+    LINK.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:LINK.facing},width:{ideal:1280},height:{ideal:720}},audio:false});
+    LINK.pvideo.srcObject=LINK.stream;LINK.pvideo.play().catch(()=>{});
+    try{await navigator.wakeLock?.request('screen');}catch(e){}
+    try{LINK.pc&&LINK.pc.close();}catch(e){}LINK.pc=null;
+    if(LINK.hostId)pcStartOffer();else LINK.status='Waiting for the main screen…';
+  }catch(e){LINK.status='Couldn’t open this camera. Allow camera access and try again.';}
+  render();
+}
+function viewLink(){
+  const devs=Object.values(LINK.devices),count=r=>devs.filter(d=>d.role===r).length;
+  let body;
+  if(LINK.role==='host'){
+    body=`<div class="codebox"><small>Room code</small><b class="num">${LINK.code}</b><p>On each phone or iPad, open this app, tap <b>Link devices</b> and enter the code.</p></div>
+    <div class="dev">${[['boardcam','Board camera','Phone on the board: scores the darts'],['playercam','Player camera','Phone facing the thrower: live video'],['viewer','Viewers','iPads and phones watching the score']].map(([r,t,d])=>`<div class="${count(r)?'on':''}"><b>${t}</b><small>${d}</small><span>${count(r)?count(r)+' connected':'not connected'}</span></div>`).join('')}</div>
+    <p class="note">${esc(LINK.status)}. Start any match as normal: the board camera scores it, viewers follow it live, and the player camera can fill the main screen.</p>
+    <div class="row"><button data-a="linkleave">Close room</button><button class="go" data-a="nav" data-v="home">Choose a game</button></div>`;
+  }else{
+    body=`<div class="welcome"><div><small>Several screens, one match</small><h2>Link devices</h2><p>Put a phone on the board as the camera, the laptop or TV as the main screen, and let others watch on iPads.</p></div>${boardSvg}</div>
+    <div class="tiles">
+      <button class="tile t-league" data-a="linkhost"${timg('t-league')}><span class="tt">Main screen</span><span class="ts">The laptop or TV. Shows the broadcast and runs the match.</span></button>
+      <button class="tile t-dash" data-a="linkrole" data-v="boardcam"${timg('t-dash')}><span class="tt">Board camera</span><span class="ts">A phone on a stand by the board. Scores every dart.</span></button>
+      <button class="tile t-friend" data-a="linkrole" data-v="playercam"${timg('t-friend')}><span class="tt">Player camera</span><span class="ts">A phone facing the thrower. Live video on the main screen.</span></button>
+      <button class="tile t-recs" data-a="linkrole" data-v="viewer"${timg('t-recs')}><span class="tt">Watch the score</span><span class="ts">An iPad or phone showing the live scoreboard.</span></button>
+    </div>
+    ${S.linkPick?`<div class="blk"><h3>Room code for ${({boardcam:'the board camera',playercam:'the player camera',viewer:'watching'})[S.linkPick]}</h3><form id="linkform" class="prow"><input id="lcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4-digit code" aria-label="Room code" autocomplete="off"><button class="ok" type="submit">Join</button></form><p class="note">The code is on the main screen once it opens a room.</p></div>`:''}
+    ${LINK.status?`<p class="note">${esc(LINK.status)}</p>`:''}`;
+  }
+  return `${topBar('Link devices')}${homeNav()}<div class="setup home2">${body}</div>`;
+}
+function viewViewer(){
+  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
+  if(!S.g||!S.legs||!S.legs.length)return `${top}<div class="setup"><div class="blk"><p class="note">${esc(LINK.status||'Connected')}. Waiting for a match to start on the main screen…</p></div></div>`;
+  const p=curP(),mw=matchWinner();
+  const turn=`<div class="turn" style="color:${PCOL[p]}">${mw>=0?esc(S.g.names[mw])+' wins!':esc(S.g.names[p])+'’s turn to throw!'}</div>`;
+  if(isWide())return `${top}<div class="tv"><div class="stage"><div class="bstage">${miniBoard(null,S.cur.map(dartPos))}</div>${bug()}</div><div class="side">${turn}${panels()}${slotsHtml()}</div></div>`;
+  return `${top}${turn}${panels()}${slotsHtml()}<div class="tvboard" style="display:grid;place-items:center;padding:10px">${miniBoard(null,S.cur.map(dartPos))}</div>${bug()}`;
+}
+function viewBoardCam(){
+  const live=CV.src&&CV.src.kind==='live';
+  const who=S.g&&S.legs&&S.legs.length?(leg().winner!=null?'Leg over':isBot(curP())?S.g.names[curP()]+' (bot) is throwing':S.g.names[curP()]+' to throw'):'Waiting for a match on the main screen';
+  return `<div class="top"><div class="brand num"><i></i>Darts<small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  <div class="campad" style="padding-top:10px">${camView(false)}
+    <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${esc(who)}</b></div>
+    ${live&&CV.cams&&CV.cams.length>1?`<label class="camsel">Camera <select id="camsel">${CV.cams.map((d,i)=>`<option value="${esc(d.deviceId)}" ${d.deviceId===CV.camId?'selected':''}>${esc(d.label||'Camera '+(i+1))}</option>`).join('')}</select></label>`:''}
+    <div class="cbtns"><button data-a="calib">Calibrate</button><button data-a="confirm">Darts out</button><button data-a="cmiss">Bounce / miss</button><button data-a="debug">Debug</button></div>
+    <p class="note" style="margin:0 12px">${esc(LINK.status)}. Darts this phone sees are scored on the main screen. Keep it on charge with the screen on.</p></div>${overlay()}`;
+}
+function viewPlayerCam(){
+  return `<div class="top"><div class="brand num"><i></i>Darts<small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  <div class="campad" style="padding-top:10px"><div id="pslot" class="camwrap" style="aspect-ratio:16/9"></div>
+    <div class="stat ${LINK.pc&&LINK.pc.connectionState==='connected'?'':'move'}"><i></i><span>${esc(LINK.status||'Starting camera…')}</span></div>
+    <div class="cbtns" style="grid-template-columns:1fr 1fr"><button data-a="pflip">Switch camera</button><button data-a="pretry">Reconnect</button></div>
+    <p class="note" style="margin:0 12px">Point this phone at the thrower with the board in shot. The main screen can show it full size under the scoreboard.</p></div>`;
+}
+
+/* ---------- round robin: everyone plays everyone ---------- */
+const RRKEY='darts-rr-v1';
+let RR=store.get(RRKEY);
+const saveRR=()=>{store.set(RRKEY,RR);cloudStateSoon();};
+function rrCreate(name,players,first){
+  const ids=players.map((_,i)=>i);if(ids.length%2)ids.push(-1);
+  const n=ids.length,fx=[];
+  for(let r=0;r<n-1;r++){
+    for(let k=0;k<n/2;k++){const a=ids[k],b=ids[n-1-k];if(a>=0&&b>=0)fx.push({a:r%2?b:a,b:r%2?a:b,round:r+1,res:null});}
+    ids.splice(1,0,ids.pop());
+  }
+  RR={id:Date.now(),name:name||'Round robin',players,first,start:501,dbl:true,fixtures:fx,done:false,updated:Date.now()};saveRR();
+}
+function rrTable(){
+  const t=RR.players.map((p,i)=>({i,p,P:0,W:0,L:0,LF:0,LA:0,Pts:0}));
+  RR.fixtures.forEach(f=>{if(!f.res)return;const[x,y]=f.res,A=t[f.a],B=t[f.b];A.P++;B.P++;A.LF+=x;A.LA+=y;B.LF+=y;B.LA+=x;if(x>y){A.W++;B.L++;A.Pts+=2;}else{B.W++;A.L++;B.Pts+=2;}});
+  return t.sort((a,b)=>b.Pts-a.Pts||(b.LF-b.LA)-(a.LF-a.LA)||b.LF-a.LF||a.i-b.i);
+}
+const rrNext=()=>RR?RR.fixtures.findIndex(f=>!f.res):-1;
+function rrPlay(k){const f=RR.fixtures[k];startMatch({names:[RR.players[f.a],RR.players[f.b]],bots:{},start:RR.start,dbl:RR.dbl,first:RR.first,sets:0,rr:{id:RR.id,k}});}
+function rrSave(){
+  const r=S.g.rr;if(!r||!RR||RR.id!==r.id)return;
+  const f=RR.fixtures[r.k];f.res=[legsWon(0),legsWon(1)];RR.updated=Date.now();
+  if(rrNext()<0)RR.done=true;saveRR();
+}
+function rrReadInputs(){document.querySelectorAll('[data-rrp]').forEach(i=>{if(S.rrPlayers)S.rrPlayers[+i.dataset.rrp]=i.value;});const n=document.getElementById('rrname');if(n)S.rrName=n.value;}
+function viewRR(){
+  let body;
+  if(!RR||S.rrNew){
+    const list=S.rrPlayers||(S.rrPlayers=[meName()||'Player 1','Player 2','Player 3']);
+    const chips=[...new Set([...(CLOUD.friends||[]).map(f=>f.display_name),...localHist().map(x=>x.name)])].filter(n=>n&&!list.includes(n)).slice(0,10);
+    body=`<div class="welcome"><div><small>Everyone plays everyone</small><h2>Round robin</h2><p>Up to 8 players at the same board. Live table, 2 points a win.</p></div>${boardSvg}</div>
+    <div class="blk"><h3>Name</h3><div class="prow"><input id="rrname" value="${esc(S.rrName||'Friday night darts')}" maxlength="30" aria-label="Round robin name"></div></div>
+    <div class="blk"><h3>Players</h3>${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i%4]}"></span><input id="rrp${i}" data-rrp="${i}" value="${esc(n)}" maxlength="16" aria-label="Player ${i+1}">${list.length>2?`<button data-a="rrrm" data-v="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
+      ${list.length<8?'<button class="ghost" data-a="rradd">+ Add player</button>':''}
+      ${chips.length?`<p class="note" style="margin-top:10px">Quick add</p><div class="chips">${chips.map(c=>`<button data-a="rrchip" data-v="${esc(c)}">+ ${esc(c)}</button>`).join('')}</div>`:''}</div>
+    <div class="blk"><h3>Each match</h3><div class="seg">${[1,2,3,5].map(v=>`<button data-a="rrfirst" data-v="${v}" class="${(S.rrFirst||2)===v?'on':''}">${v===1?'1 leg':'First to '+v}</button>`).join('')}</div><p class="note" style="margin-top:8px">${list.length} players · ${list.length*(list.length-1)/2} matches · 501 double out</p></div>
+    <div class="row">${RR?'<button data-a="rrcancelnew">Back</button>':''}<button class="go" data-a="rrstart">Start round robin</button></div>`;
+  }else{
+    const t=rrTable(),k=rrNext(),f=k>=0?RR.fixtures[k]:null;
+    body=`<div class="lhead"><h2 class="num">${esc(RR.name)}</h2><span>${RR.players.length} players · first to ${RR.first}</span></div>
+    ${f?`<div class="nextm"><small>Match ${k+1} of ${RR.fixtures.length}</small><b>${esc(RR.players[f.a])} v ${esc(RR.players[f.b])}</b><span>Next up after this: ${(()=>{const n=RR.fixtures.findIndex((x,i)=>i>k&&!x.res);return n>=0?esc(RR.players[RR.fixtures[n].a])+' v '+esc(RR.players[RR.fixtures[n].b]):'the last match';})()}</span><button class="go" data-a="rrplay" data-v="${k}">Play match</button></div>`
+      :`<div class="nextm"><small>Finished</small><b>${esc(RR.players[t[0].i])} wins!</b><span>${t[0].W} wins from ${t[0].P} matches.</span><button class="go" data-a="rrnew">New round robin</button></div>`}
+    <div class="blk"><h3>Table</h3><table class="ltab"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>Legs</th><th>Pts</th></tr></thead><tbody>${t.map((r,i)=>`<tr class="${i===0&&r.P?'up':''}"><td>${i+1}</td><td>${esc(r.p)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.LF}–${r.LA}</td><td><b>${r.Pts}</b></td></tr>`).join('')}</tbody></table></div>
+    <div class="blk"><h3>Fixtures</h3>${RR.fixtures.map((x,i)=>`<div class="fx ${i===k?'me':''}"><span>${esc(RR.players[x.a])}</span><b class="num">${x.res?x.res[0]+' – '+x.res[1]:i===k?'next':'v'}</b><span>${esc(RR.players[x.b])}</span></div>`).join('')}</div>
+    <div class="row"><button class="ghost" data-a="rrnew">Start a new round robin</button></div>`;
+  }
+  return `${topBar('Round robin')}${homeNav()}<div class="setup home2">${body}</div>`;
+}
+
+/* ---------- accounts and cloud sync (Supabase "darts" project) ---------- */
+const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
+const CLOUD={sb:null,user:null,profile:null,friends:[],requests:[],friendEntries:[],cloudClips:[],msg:'',busy:false,tab:'login',search:[],online:true};
+function cloudLoad(){
+  if(window.supabase)return cloudInit();
+  const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+  sc.onload=cloudInit;sc.onerror=()=>{CLOUD.online=false;};document.head.appendChild(sc);
+}
+function cloudInit(){
+  try{
+    CLOUD.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    CLOUD.sb.auth.onAuthStateChange((ev,session)=>{
+      const was=CLOUD.user&&CLOUD.user.id;CLOUD.user=session?session.user:null;
+      if(ev==='PASSWORD_RECOVERY'){S.screen='account';CLOUD.tab='newpass';render();return;}
+      if(CLOUD.user&&CLOUD.user.id!==was)setTimeout(onSignedIn,0);
+      if(!CLOUD.user&&was){CLOUD.profile=null;CLOUD.friends=[];CLOUD.friendEntries=[];CLOUD.cloudClips=[];render();}
+    });
+    LINK.ready&&LINK.ready();
+  }catch(e){CLOUD.online=false;}
+}
+const signedIn=()=>!!(CLOUD.sb&&CLOUD.user&&CLOUD.profile);
+const meName=()=>CLOUD.profile?CLOUD.profile.display_name:(S.cfg.friends[0]||'').trim();
+async function onSignedIn(){
+  const sb=CLOUD.sb,uid=CLOUD.user.id;
+  for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data)CLOUD.profile=data;else await new Promise(r=>setTimeout(r,600));}
+  if(!CLOUD.profile){CLOUD.msg='Signed in, but your profile could not be loaded. Try again shortly.';render();return;}
+  const old=(S.cfg.friends[0]||'').trim();
+  S.cfg.friends[0]=CLOUD.profile.display_name;
+  if(old&&old.toLowerCase()!==CLOUD.profile.display_name.toLowerCase()){
+    /* games played on this device under the old name become yours */
+    const h=localHist();h.forEach(x=>{if(x.name.toLowerCase()===old.toLowerCase())x.name=CLOUD.profile.display_name;});store.set(HKEY,h);
+    if(L&&L.you&&L.you.toLowerCase()===old.toLowerCase()){L.you=CLOUD.profile.display_name;L.players[0].name=L.you;saveL();}
+  }
+  await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends()]);
+  cloudPushAll();cloudLoadClips();
+  if(S.screen==='account'&&CLOUD.tab!=='newpass')S.screen='home';
+  CLOUD.msg='';render();
+}
+async function cloudPullHistory(){
+  try{const{data}=await CLOUD.sb.from('match_entries').select('id,data,updated_at').eq('user_id',CLOUD.user.id).limit(2000);
+    if(!data)return;const h=localHist(),ids=new Set(h.map(x=>x.id));
+    data.forEach(r=>{if(!ids.has(r.id)&&r.data){h.push({...r.data,name:CLOUD.profile.display_name});}});
+    h.sort((a,b)=>new Date(a.date)-new Date(b.date));store.set(HKEY,h.slice(-1000));}catch(e){}
+}
+let pushT=null;
+function cloudPushSoon(){if(!signedIn())return;clearTimeout(pushT);pushT=setTimeout(cloudPushAll,2500);}
+async function cloudPushAll(){
+  if(!signedIn())return;const me=CLOUD.profile.display_name.toLowerCase();
+  const rows=localHist().filter(x=>x.name.toLowerCase()===me&&!x.friend).map(x=>({id:x.id,user_id:CLOUD.user.id,played_at:x.date,data:x,updated_at:new Date().toISOString()}));
+  for(let i=0;i<rows.length;i+=200){try{await CLOUD.sb.from('match_entries').upsert(rows.slice(i,i+200));}catch(e){}}
+}
+const statePayload=()=>({league:L,rr:RR,snd:{fx:SND.fx,caller:SND.caller,myStyle:SND.myStyle,voice:SND.voice,rate:SND.rate},cfg:{start:S.cfg.start,dbl:S.cfg.dbl,first:S.cfg.first,sets:S.cfg.sets,setLegs:S.cfg.setLegs,botLv:S.cfg.botLv}});
+let stT=null,stLast='';
+function cloudStateSoon(){if(!signedIn())return;clearTimeout(stT);stT=setTimeout(async()=>{const j=JSON.stringify(statePayload());if(j===stLast)return;stLast=j;try{await CLOUD.sb.from('user_state').upsert({user_id:CLOUD.user.id,state:JSON.parse(j),updated_at:new Date().toISOString()});}catch(e){}},4000);}
+async function cloudPullState(){
+  try{const{data}=await CLOUD.sb.from('user_state').select('state').eq('user_id',CLOUD.user.id).maybeSingle();
+    const st=data&&data.state;if(!st)return;
+    if(st.league&&(!L||(st.league.season||0)>(L.season||0)||((st.league.season||0)===(L.season||0)&&(st.league.round||0)>=(L.round||0)))){L=st.league;saveL();}
+    if(st.rr&&(!RR||(st.rr.updated||0)>=(RR.updated||0))){RR=st.rr;saveRR();}
+    if(st.snd)Object.assign(SND,st.snd),store.set(SKEY,SND);
+    if(st.cfg)Object.assign(S.cfg,st.cfg);
+    stLast=JSON.stringify(statePayload());}catch(e){}
+}
+async function cloudLoadFriends(){
+  if(!CLOUD.user)return;
+  try{
+    const uid=CLOUD.user.id,{data}=await CLOUD.sb.from('friendships').select('requester,addressee,status');
+    const rows=data||[],ids=[...new Set(rows.map(r=>r.requester===uid?r.addressee:r.requester))];
+    let profs=[];if(ids.length){const r=await CLOUD.sb.from('profiles').select('id,username,display_name').in('id',ids);profs=r.data||[];}
+    const P=id=>profs.find(p=>p.id===id)||{id,username:'?',display_name:'?'};
+    CLOUD.friends=rows.filter(r=>r.status==='accepted').map(r=>P(r.requester===uid?r.addressee:r.requester));
+    CLOUD.requests=rows.filter(r=>r.status==='pending').map(r=>({...P(r.requester===uid?r.addressee:r.requester),incoming:r.addressee===uid}));
+    const fids=CLOUD.friends.map(f=>f.id);CLOUD.friendEntries=[];
+    if(fids.length){const r=await CLOUD.sb.from('match_entries').select('user_id,data').in('user_id',fids).order('played_at',{ascending:true}).limit(3000);
+      CLOUD.friendEntries=(r.data||[]).map(x=>({...x.data,name:P(x.user_id).display_name,friend:true}));}
+  }catch(e){}
+}
+async function cloudLoadClips(){
+  if(!signedIn())return;
+  try{const{data}=await CLOUD.sb.from('recordings').select('*').order('created_at',{ascending:false}).limit(200);CLOUD.cloudClips=data||[];if(S.screen==='recs')render();}catch(e){}
+}
+async function cloudUploadClip(c){
+  if(!signedIn())return false;
+  try{const ext=c.mime.includes('mp4')?'mp4':'webm',path=`${CLOUD.user.id}/${c.id}.${ext}`;
+    const up=await CLOUD.sb.storage.from('recordings').upload(path,c.blob,{contentType:c.mime.split(';')[0],upsert:true});
+    if(up.error)throw up.error;
+    const ins=await CLOUD.sb.from('recordings').upsert({id:c.id,user_id:CLOUD.user.id,title:c.title,path,size:c.size,mime:c.mime.split(';')[0]});
+    if(ins.error)throw ins.error;cloudLoadClips();return true;}catch(e){return false;}
+}
+async function cloudClipUrl(r){try{const{data}=await CLOUD.sb.storage.from('recordings').createSignedUrl(r.path,3600);return data&&data.signedUrl;}catch(e){return null;}}
+async function cloudDelClip(r){try{await CLOUD.sb.storage.from('recordings').remove([r.path]);await CLOUD.sb.from('recordings').delete().eq('id',r.id);}catch(e){}cloudLoadClips();}
+async function doAuth(kind){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  if(!CLOUD.sb){CLOUD.msg='Can’t reach the account service. Check the internet connection.';render();return;}
+  CLOUD.busy=true;CLOUD.msg='';render();
+  try{
+    if(kind==='login'){const{error}=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});if(error)throw error;}
+    else if(kind==='register'){
+      const u=v('auser'),d=v('adisp')||u;
+      if(!/^[A-Za-z0-9_]{3,20}$/.test(u))throw new Error('Username: 3–20 letters, numbers or _');
+      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d},emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      if(!data.session){CLOUD.tab='login';CLOUD.msg='Nearly there: check your email and tap the link to confirm, then log in.';}
+    }else if(kind==='reset'){const{error}=await CLOUD.sb.auth.resetPasswordForEmail(v('aemail'),{redirectTo:location.origin+location.pathname});if(error)throw error;CLOUD.msg='If that email has an account, a reset link is on its way.';}
+    else if(kind==='newpass'){const{error}=await CLOUD.sb.auth.updateUser({password:document.getElementById('apass').value});if(error)throw error;CLOUD.tab='login';CLOUD.msg='Password changed.';S.screen='home';}
+  }catch(e){CLOUD.msg=(e&&e.message)||'Something went wrong.';}
+  CLOUD.busy=false;render();
+}
+async function friendSearch(q){
+  if(!signedIn()||q.length<2){CLOUD.search=[];render();return;}
+  const{data}=await CLOUD.sb.from('profiles').select('id,username,display_name').ilike('username',q.replace(/[%_]/g,'')+'%').neq('id',CLOUD.user.id).limit(8);
+  CLOUD.search=data||[];render();
+}
+async function friendAct(kind,id){
+  const uid=CLOUD.user.id;
+  try{
+    if(kind==='add')await CLOUD.sb.from('friendships').insert({requester:uid,addressee:id});
+    if(kind==='accept')await CLOUD.sb.from('friendships').update({status:'accepted'}).eq('requester',id).eq('addressee',uid);
+    if(kind==='remove'){await CLOUD.sb.from('friendships').delete().eq('requester',uid).eq('addressee',id);await CLOUD.sb.from('friendships').delete().eq('requester',id).eq('addressee',uid);}
+  }catch(e){}
+  await cloudLoadFriends();CLOUD.search=CLOUD.search.filter(x=>x.id!==id);render();
+}
+function viewAccount(){
+  let body;
+  if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Accounts need an internet connection. You can keep playing; your games are saved on this device.</p></div>`;
+  else if(signedIn()){
+    const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
+    body=`<div class="welcome"><div><small>Signed in as @${esc(p.username)}</small><h2>${esc(p.display_name)}</h2><p>Your games, league, round robins, settings and recordings are saved to your account.</p></div>${boardSvg}</div>
+    <div class="blk"><h3>Friends</h3>
+      ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
+      ${CLOUD.friends.length?CLOUD.friends.map(f=>{const c=statSet(CLOUD.friendEntries.filter(x=>x.name===f.display_name));return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}${c.avg?` · avg ${c.avg.toFixed(1)}`:''}</small><button data-a="fstats" data-v="${esc(f.display_name)}">Stats</button><button data-a="frem" data-v="${f.id}">Remove</button></div>`;}).join(''):'<p class="note">No friends yet. Search for their username below.</p>'}
+      ${out.length?`<p class="note">Waiting for: ${out.map(f=>esc(f.display_name)).join(', ')}</p>`:''}
+      <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>
+      ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
+    </div>
+    <div class="row"><button data-a="signout">Log out</button></div>`;
+  }else if(CLOUD.tab==='newpass'){
+    body=`<div class="blk"><h3>Choose a new password</h3><div class="prow"><input id="apass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"></div><button class="go" data-a="auth" data-v="newpass">Save password</button></div>`;
+  }else{
+    const reg=CLOUD.tab==='register',rs=CLOUD.tab==='reset';
+    body=`<div class="welcome"><div><small>${reg?'Create your account':rs?'Forgotten password':'Welcome back'}</small><h2>${reg?'Register':rs?'Reset':'Log in'}</h2><p>Save your stats, league and recordings, and add friends.</p></div>${boardSvg}</div>
+    <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
+    <div class="blk"><form id="aform" class="aform">
+      ${reg?`<label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180"></label><label>Name on the scoreboard<input id="adisp" maxlength="24" placeholder="e.g. Brad"></label>`:''}
+      <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
+      ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8"></label>`}
+      <button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
+    </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
+  }
+  return `${topBar('Account')}${homeNav()}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+}
+
 /* ---------- recordings saved inside the app (this device) ---------- */
 const CLIPS={db:null,list:[],loaded:false,err:''};
 function clipsDB(){return new Promise((res,rej)=>{if(CLIPS.db)return res(CLIPS.db);try{const r=indexedDB.open('darts-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'});r.onsuccess=()=>{CLIPS.db=r.result;res(r.result);};r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
@@ -1303,12 +1691,22 @@ function viewRecs(){
       <div class="cm"><b>${esc(c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB</small></div>
       <div class="row">${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipdl" data-v="${c.id}">Save to device</button><button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`).join('')}</div>`;
   return `${topBar('Recordings')}${homeNav()}<div class="setup home2 dash">${body}
-    <p class="note">Recordings are kept in the app on this device. Once accounts are switched on they can sync to your profile.</p></div>`;
+    ${signedIn()?cloudClipsHtml():'<p class="note">Recordings are kept in the app on this device. <button class="ghost inl" data-a="nav" data-v="account">Log in</button> to back them up to your account and watch them on any device.</p>'}</div>`;
+}
+function cloudClipsHtml(){
+  const local=new Set(CLIPS.list.map(c=>c.id)),rest=(CLOUD.cloudClips||[]).filter(r=>!local.has(+r.id));
+  return `<h3 class="sec">In your account</h3>${!(CLOUD.cloudClips||[]).length?'<p class="note">New recordings upload to your account automatically.</p>':
+    `<p class="note">${CLOUD.cloudClips.length} recording${CLOUD.cloudClips.length>1?'s':''} backed up.${rest.length?' These ones are from your other devices:':''}</p>`}
+  ${rest.length?`<div class="clips">${rest.map(r=>`<div class="clip">${CLOUD.urls&&CLOUD.urls[r.id]?`<video src="${CLOUD.urls[r.id]}" controls playsinline preload="metadata"></video>`:`<button data-a="cclipload" data-v="${r.id}">Load video</button>`}
+    <div class="cm"><b>${esc(r.title||'Darts')}</b><small>${new Date(+r.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${((r.size||0)/1048576).toFixed(1)} MB</small></div>
+    <div class="row"><button data-a="cclipdel" data-v="${r.id}">Delete</button></div></div>`).join('')}</div>`:''}`;
 }
 
 /* ---------- career stats ---------- */
 const HKEY='darts-history-v1';
-const history=()=>store.get(HKEY)||[];
+const localHist=()=>store.get(HKEY)||[];
+/* reads include friends' games from the cloud (never written locally) */
+const history=()=>localHist().concat(CLOUD.friendEntries||[]);
 /* dart-by-dart breakdown for one player: segments hit, attempts per double, scoring bands, legs */
 const BANDS=[['0–39',0,39],['40–59',40,59],['60–79',60,79],['80–99',80,99],['100–139',100,139],['140–179',140,179],['180',180,180]];
 function breakdown(p){
@@ -1333,7 +1731,7 @@ function breakdown(p){
 }
 function recordMatch(){
   const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
-  const h=history(),now=new Date();
+  const h=localHist(),now=new Date();
   S.g.names.forEach((nm,p)=>{
     if(isBot(p))return;
     const st=stats(p),others=S.g.names.map((_,i)=>i).filter(i=>i!==p);
@@ -1343,6 +1741,7 @@ function recordMatch(){
     const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.push(e);
   });
   store.set(HKEY,h.slice(-500));
+  cloudPushSoon();
 }
 function statSet(m){
   const sum=f=>m.reduce((a,x)=>a+(x[f]||0),0),avgOf=x=>x.darts?x.pts/x.darts*3:0;
@@ -1737,7 +2136,7 @@ function drawBugCanvas(x,W,H){
 function recFrame(){
   const c=REC.cv,x=REC.cx,W=c.width,H=c.height;
   x.fillStyle='#000';x.fillRect(0,0,W,H);
-  const el=CV.src&&S.mode==='cam'?CV.src.el:null;
+  const el=linkPlayerCam()&&S.view!=='board'?LINK.pvideo:CV.src&&S.mode==='cam'?CV.src.el:null;
   if(el&&(el.videoWidth||el.naturalWidth)){const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight,sc=Math.min(W/sw,H/sh);x.drawImage(el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);}
   else{
     const key=JSON.stringify(S.cur.map(d=>[d.s,d.m,d.bx|0,d.by|0]));
@@ -1763,7 +2162,9 @@ function startRec(){
   REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data);};
   REC.mr.onstop=()=>{REC.blob=new Blob(REC.chunks,{type:mime.split(';')[0]});if(REC.url)URL.revokeObjectURL(REC.url);REC.url=URL.createObjectURL(REC.blob);
     REC.saved=null;const id=Date.now(),name=clipName();
-    clipPut({id,name,title:S.g?scoreLine():'Darts',blob:REC.blob,size:REC.blob.size,mime:REC.blob.type}).then(()=>{REC.saved=true;CLIPS.loaded=false;try{navigator.storage?.persist?.();}catch(e){}render();},()=>{REC.saved=false;render();});
+    const clipRec={id,name,title:S.g?scoreLine():'Darts',blob:REC.blob,size:REC.blob.size,mime:REC.blob.type};
+    if(signedIn())cloudUploadClip(clipRec).then(ok=>{REC.cloud=ok;render();});
+    clipPut(clipRec).then(()=>{REC.saved=true;CLIPS.loaded=false;try{navigator.storage?.persist?.();}catch(e){}render();},()=>{REC.saved=false;render();});
     S.clip=true;render();};
   REC.mr.start(1000);REC.t0=Date.now();
   const loop=()=>{if(!REC.mr||REC.mr.state!=='recording')return;try{recFrame();}catch(e){}REC.raf=setTimeout(loop,33);};loop();
@@ -1935,14 +2336,14 @@ function viewGame(){
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
-    const stage=S.mode==='cam'?camView(true):`<div class="bstage">${miniBoard(null,S.cur.map(dartPos))}</div>`;
+    const stage=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':(linkPlayerCam()?'<button class="pvb" data-a="pview">Show player</button>':'')+(S.mode==='cam'?camView(true):`<div class="bstage">${miniBoard(null,S.cur.map(dartPos))}</div>`);
     const turnW=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
     const ctrl=S.mode==='cam'?camPad(true):isBot(p)?`<p class="botmsg"><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p>`:pad;
     return `${top}<div class="tv"><div class="stage">${stage}${bug()}</div><div class="side">${turnW}${panels()}${slotsHtml()}${S.mode==='cam'?ctrl+tabs:tabs+ctrl}</div></div>${overlay()}`;
   }
   const turn=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
   const match=`<div class="match">${fmtText(true)} · ${S.g.sets?`Set ${curSet()+1} · `:''}Leg ${S.g.sets?S.legs.filter(l=>(l.set||0)===curSet()).length:S.legs.length}</div>`;
-  const board=`<div class="tvboard">${miniBoard(null,S.cur.map(dartPos))}</div>`;
+  const board=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam" style="aspect-ratio:16/9"></div>':`<div class="tvboard">${miniBoard(null,S.cur.map(dartPos))}</div>`;
   if(S.mode==='cam')return `${top}<div class="gw cam"><div class="gl">${pad}${slotsHtml()}</div><div class="gr">${match}${panels()}${turn}${tabs}</div></div>${bug()}${overlay()}`;
   return `${top}<div class="gw"><div class="gl">${match}${panels()}${turn}${S.mode==='total'&&!isBot(p)?'':slotsHtml()}${isBot(p)?'':board}</div><div class="gr">${tabs}${pad}</div></div>${bug()}${overlay()}`;
 }
@@ -1964,7 +2365,7 @@ function overlay(){
   if(S.fix!=null){const d=S.cur[S.fix];return `<div class="ov"><div class="card"><h2>Correct dart ${S.fix+1}</h2><p class="note">Camera read <b style="color:var(--yellow)">${d?label(d):''}</b>. Tap what it really was.</p>${dartPad('fix',S.fixMult)}<div class="row"><button data-a="fixclose">Cancel</button></div></div></div>`;}
   if(S.menu)return `<div class="ov"><div class="card"><h2>Match stats</h2>${statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
-    <div class="row"><button data-a="closemenu">Back to game</button>${S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
+    <div class="row"><button data-a="closemenu">Back to game</button>${S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
   if(S.ask)return `<div class="ov"><div class="card"><h2>Checked out ${S.ask.total}</h2><p class="note">How many darts did the finish take?</p>
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
     <div class="row"><button data-a="undo">Cancel</button></div></div></div>`;
@@ -1977,7 +2378,7 @@ function overlay(){
       <div class="row"><button data-a="setup">Home</button><button class="go" data-a="rematch">Go again</button></div></div></div>`;}
     if(mw>=0)return `<div class="ov"><div class="card"><h2 style="color:var(--yellow)">${esc(S.g.names[mw])} wins</h2>
       <p class="note">Game shot on ${last.total} in ${dl} darts.</p>${statsTable()}
-      <div class="row"><button data-a="undo">Undo last visit</button>${S.g.league?'<button class="go" data-a="lback">Save result</button>':'<button data-a="setup">Main menu</button><button class="go" data-a="rematch">Rematch</button>'}</div></div></div>`;
+      <div class="row"><button data-a="undo">Undo last visit</button>${S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':'<button data-a="setup">Main menu</button><button class="go" data-a="rematch">Rematch</button>'}</div></div></div>`;
     if(S.g.sets&&setWinner(curSet())===w)return `<div class="ov"><div class="card"><h2>Set to <span style="color:var(--yellow)">${esc(S.g.names[w])}</span></h2>
       <p class="note">Sets: ${S.g.names.map((n,i)=>`${esc(n)} ${setsWon(i)}`).join(' · ')}. Checked out ${last.total}.</p>
       <div class="row"><button data-a="undo">Undo last visit</button><button class="go" data-a="next">Next set</button></div></div></div>`;
@@ -2024,13 +2425,22 @@ function drawDebug(){
 
 function render(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague};
+  const V={home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
+  const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+  ['aemail','apass','auser','adisp','fsearch','lcode'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
   app.innerHTML=(V[S.screen]||viewGame)();
+  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
+  if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
   if(slot){slot.replaceWith(CV.wrap);CV.wrap.style.cssText=slot.style.cssText;if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();}
   if(S.calib)requestAnimationFrame(hookCal);
   if(S.debug)drawDebug();
+  const ps=document.getElementById('pslot');
+  if(ps){ps.replaceWith(LINK.pvideo);LINK.pvideo.className='camwrap pcam';LINK.pvideo.style.cssText=ps.style.cssText;LINK.pvideo.play().catch(()=>{});}
   if(S.screen==='stats')drawAvgChart();
+  if(LINK.role==='host')linkSendState();
+  if(LINK.role&&LINK.role!=='host')return;
   save();
   scheduleBot();
 }
@@ -2039,7 +2449,23 @@ function render(){
 app.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.i!=null&&t.tagName==='INPUT'){S.cfg.friends[+t.dataset.i]=t.value;save();}
+  if(t.id==='fsearch'){clearTimeout(S._fsT);const q=t.value;S._fsT=setTimeout(()=>friendSearch(q),350);}
+  if(t.id==='rrname')S.rrName=t.value;
+  if(t.dataset.rrp!=null&&S.rrPlayers)S.rrPlayers[+t.dataset.rrp]=t.value;
   if(t.dataset.set){CV.set[t.dataset.set]=+t.value;store.set(SETKEY,CV.set);const v=document.getElementById('v_'+t.dataset.set);if(v)v.textContent=t.value;}
+});
+app.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='aform')doAuth(CLOUD.tab);
+  if(e.target.id==='linkform'){
+    const code=(document.getElementById('lcode')?.value||'').replace(/\D/g,'');
+    if(code.length!==4){LINK.status='Enter the 4-digit code from the main screen.';render();return;}
+    const role=S.linkPick;linkJoin(code,role);S.legs=[];S.cur=[];S.g=null;
+    S.screen=role==='viewer'?'viewer':role;
+    if(role==='boardcam'){S.mode='cam';startCamera();}
+    if(role==='playercam')playerCamStart();
+    render();
+  }
 });
 app.addEventListener('change',e=>{
   if(e.target.id==='snap'&&e.target.files[0]){loadPhoto(e.target.files[0]);e.target.value='';}
@@ -2059,7 +2485,32 @@ app.addEventListener('click',e=>{
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
     case 'go':startMatch();break;
-    case 'nav':S.screen=v;if(v==='recs')loadClips();break;
+    case 'nav':S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
+    case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
+    case 'auth':doAuth(v);return;
+    case 'signout':CLOUD.sb&&CLOUD.sb.auth.signOut();return;
+    case 'facc':friendAct('accept',v);return;
+    case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
+    case 'fadd':friendAct('add',v);return;
+    case 'fstats':S.statName=v;S.screen='stats';break;
+    case 'cclipload':{const r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(r)cloudClipUrl(r).then(u=>{CLOUD.urls=CLOUD.urls||{};if(u)CLOUD.urls[r.id]=u;render();});return;}
+    case 'cclipdel':{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete from account?';return;}const r=CLOUD.cloudClips.find(x=>String(x.id)===v);if(r)cloudDelClip(r);return;}
+    case 'rradd':rrReadInputs();S.rrPlayers.push('Player '+(S.rrPlayers.length+1));break;
+    case 'rrrm':rrReadInputs();S.rrPlayers.splice(+v,1);break;
+    case 'rrchip':rrReadInputs();{const i=S.rrPlayers.findIndex(n=>/^Player \d+$/.test(n));if(i>=0)S.rrPlayers[i]=v;else if(S.rrPlayers.length<8)S.rrPlayers.push(v);}break;
+    case 'rrfirst':rrReadInputs();S.rrFirst=+v;break;
+    case 'rrstart':{rrReadInputs();const ps=S.rrPlayers.map(n=>n.trim()).filter(Boolean);if(ps.length<2||new Set(ps.map(n=>n.toLowerCase())).size!==ps.length){alert('Give each player a different name.');return;}rrCreate(S.rrName,ps,S.rrFirst||2);S.rrNew=false;S.rrPlayers=null;break;}
+    case 'rrnew':S.rrNew=true;break;
+    case 'rrcancelnew':S.rrNew=false;break;
+    case 'rrplay':rrPlay(+v);break;
+    case 'rrback':rrSave();cancelBot();S.screen='rr';break;
+    case 'rrleave':S.menu=false;cancelBot();S.screen='rr';break;
+    case 'linkhost':linkJoin(String(1000+Math.floor(Math.random()*9000)),'host');S.screen='link';break;
+    case 'linkrole':S.linkPick=v;setTimeout(()=>document.getElementById('lcode')?.focus(),50);break;
+    case 'linkleave':{const was=LINK.role;linkLeave();S.screen='home';S.linkPick=null;if(was&&was!=='host'){S.legs=[];S.cur=[];S.g=null;S.await=false;}break;}
+    case 'pview':S.view=S.view==='board'?'player':'board';break;
+    case 'pflip':LINK.facing=LINK.facing==='user'?'environment':'user';playerCamStart();return;
+    case 'pretry':try{LINK.pc&&LINK.pc.close();}catch(e){}LINK.pc=null;linkSend('want-state',{});playerCamStart();return;
     case 'fmt':S.cfg.sets=v==='sets'?(S.cfg.sets||3):0;if(!S.cfg.setLegs)S.cfg.setLegs=3;break;
     case 'nsets':S.cfg.sets=+v;break;
     case 'setlegs':S.cfg.setLegs=+v;break;
@@ -2117,8 +2568,8 @@ app.addEventListener('click',e=>{
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
     case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[new File([c.blob],c.name,{type:c.blob.type})],title:'Darts',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
-    case 'confirm':confirmVisit();CV.ref=null;break;
-    case 'cmiss':if(!S.await)addDart(0,0);break;
+    case 'confirm':if(LINK.role==='boardcam'){linkSend('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
+    case 'cmiss':if(LINK.role==='boardcam'){linkSend('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
     case 'calib':openCalib();break;
     case 'calreset':if(CAL){CAL.pts=[];}break;
     case 'calcancel':S.calib=false;CAL=null;break;
@@ -2184,8 +2635,11 @@ function start(data){
   if(S.screen==='game'&&!S.g)S.screen='home';
   if(S.screen==='setup')S.screen='home';
   Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
+  if(['viewer','boardcam','playercam','link'].includes(S.screen))S.screen='home';
+  Object.assign(S,{rrNew:false,linkPick:null,view:null,remoteWalk:false});
   if(S.mode==='cam'&&S.screen==='game')startCamera();
   render();
+  cloudLoad();
 }
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

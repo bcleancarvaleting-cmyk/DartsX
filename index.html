@@ -355,6 +355,21 @@ button:disabled{opacity:.3}
 .clip .cm b{display:block}.clip .cm small{color:var(--dim)}
 .clip .row{display:flex;gap:6px;flex-wrap:wrap}.clip .row button{flex:1 1 90px;font-size:13px}
 </style>
+
+<style>
+/* photo tiles: the picture sits under a see-through colour wash so the titles stay readable */
+.tile{--img:none;background-color:#22272d}
+.t-solo{background:linear-gradient(140deg,rgba(240,96,63,.80),rgba(184,37,74,.55)),var(--img) center/cover,linear-gradient(135deg,#f0603f,#b8254a)}
+.t-friend{background:linear-gradient(140deg,rgba(47,140,255,.80),rgba(106,61,240,.55)),var(--img) center/cover,linear-gradient(135deg,#2f8cff,#6a3df0)}
+.t-dash{background:linear-gradient(140deg,rgba(15,168,143,.80),rgba(20,92,122,.55)),var(--img) center/cover,linear-gradient(135deg,#0fa88f,#145c7a)}
+.t-recs{background:linear-gradient(140deg,rgba(255,46,77,.78),rgba(123,31,162,.55)),var(--img) center/cover,linear-gradient(135deg,#ff2e4d,#7b1fa2)}
+.t-set{background:linear-gradient(140deg,rgba(58,66,80,.80),rgba(20,24,30,.6)),var(--img) center/cover,linear-gradient(135deg,#3a4250,#20252c)}
+.t-league{background:linear-gradient(140deg,rgba(242,163,60,.80),rgba(194,83,31,.55)),var(--img) center/cover,linear-gradient(135deg,#f2a33c,#c2531f)}
+.t-off{background:linear-gradient(140deg,rgba(34,39,45,.88),rgba(20,24,30,.8)),var(--img) center/cover,#22272d}
+.tile .tt,.tile .ts,.tile b{text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.tile{min-height:150px}
+.credit{text-align:center}.credit a{color:var(--dim)}
+</style>
 </head>
 <body>
 <div id="app"><p style="padding:24px">Loading scorer…</p></div>
@@ -1207,11 +1222,16 @@ function viewSetup(){
 }
 
 
+/* free photos from Unsplash (Unsplash License), shown under a light colour wash */
+const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=70`;
+const TILE_IMG={'t-solo':UNS('1759143545929-c0ad90b1f550'),'t-friend':UNS('1559077722-5f542dd079e9'),'t-dash':UNS('1756365394848-9089dce11d54'),
+  't-recs':UNS('1511213966740-24d719a0a814'),'t-set':UNS('1647892924880-8b4528b19696'),'t-league':UNS('1594652634010-275456c808d0'),'t-off':UNS('1559077722-5f542dd079e9')};
+const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function topBar(sub){return `<div class="top"><div class="brand num"><i></i>Darts<small>${sub}</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>`;}
 function viewHome(){
   const me=(S.cfg.friends[0]||'').trim(),h=history(),mine=me?h.filter(x=>x.name.toLowerCase()===me.toLowerCase()):[];
   const c=mine.length?statSet(mine):null,mf=L&&!L.done?myFixture():null;
-  const tile=(a,v,cls,title,sub,big)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"><span class="tt">${title}</span><span class="ts">${sub}</span>${big?`<b class="num">${big}</b>`:''}</button>`;
+  const tile=(a,v,cls,title,sub,big)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"${timg(cls)}><span class="tt">${title}</span><span class="ts">${sub}</span>${big?`<b class="num">${big}</b>`:''}</button>`;
   return `${topBar('Home')}${homeNav()}<div class="setup home2">
     <div class="welcome"><div><small>${me?'Welcome back':'Welcome'}</small><h2>${me?esc(me):'Game on'}</h2>${c&&c.avg?`<p>Career average <b>${c.avg.toFixed(2)}</b> · ${c.played} game${c.played===1?'':'s'} played</p>`:'<p>Camera scoring, bots, leagues and walk-ons.</p>'}</div>${boardSvg}</div>
     <div class="tiles">
@@ -1220,12 +1240,12 @@ function viewHome(){
       ${tile('nav','stats','t-dash','Dashboard','Averages, doubles, records',c&&c.avg?c.avg.toFixed(1):'')}
       ${tile('nav','recs','t-recs','Recordings','Your saved clips, ready to share','')}
       ${tile('nav','settings','t-set','Settings','Caller voice, sound and camera')}
-      ${mf?tile('lplayh','','t-league','Next league match',`${esc(L.you)} v ${esc(L.players[mf.f.a===0?mf.f.b:mf.f.a].name)} · ${DIVS[L.div].name}`):tile('nav','league','t-league','League','Start a season against bots')}
-    </div></div>`;
+      ${''}${mf?tile('lplayh','','t-league','Next league match',`${esc(L.you)} v ${esc(L.players[mf.f.a===0?mf.f.b:mf.f.a].name)} · ${DIVS[L.div].name}`):tile('nav','league','t-league','League','Start a season against bots')}
+    </div><p class="note credit">Photos from <a href="https://unsplash.com/s/photos/darts" target="_blank" rel="noopener">Unsplash</a>.</p></div>`;
 }
 function viewSolo(){
   const me=esc(S.cfg.friends[0]||'');
-  const card=(a,v,cls,title,sub)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"><span class="tt">${title}</span><span class="ts">${sub}</span></button>`;
+  const card=(a,v,cls,title,sub)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"${timg(cls)}><span class="tt">${title}</span><span class="ts">${sub}</span></button>`;
   return `${topBar('Play solo')}${homeNav()}<div class="setup home2">
     <div class="blk"><h3>Your name</h3><div class="prow"><input id="tyou" value="${me}" maxlength="16" aria-label="Your name" data-i="0"></div><p class="note">Your stats are saved to this name.</p></div>
     <h3 class="sec">Compete</h3>
@@ -1237,8 +1257,8 @@ function viewSolo(){
 function viewFriend(){
   return `${topBar('Play a friend')}${homeNav()}<div class="setup home2">
     <div class="tiles">
-      <button class="tile t-friend" data-a="gosetup" data-v="friends"><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
-      <button class="tile t-off" disabled><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming once accounts are switched on.</span></button>
+      <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
+      <button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming once accounts are switched on.</span></button>
     </div></div>`;
 }
 function viewSettings(){

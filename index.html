@@ -692,6 +692,10 @@ body.pol #app .lcta button{flex:0 0 auto}
   body.pol #app .landbar{padding:0 32px}
 }
 body.pol[data-page=landing] #app{padding:0}
+
+@media(min-width:1000px){body.pol #app .uhead,body.pol #app .urow{grid-template-columns:minmax(190px,2fr) 84px 92px 56px 130px 160px minmax(190px,1.4fr)}}
+body.pol #app .ucell b.good{color:#7BE3A8}body.pol #app .ucell b.ok{color:#F5C86A}body.pol #app .ucell b.bad{color:#FF95A2}
+body.pol #app .ucell small{color:var(--dim);font-size:11.5px}body.pol #app .ucell .dim{color:#5D6A7C}
 </style>
 </head>
 <body>
@@ -1253,7 +1257,7 @@ const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='activ
 function startMatch(o){
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. You also get a month of Pro free, no card needed.';return false;}
   cancelBot();
-  S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);
+  S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);S.camStat={};
   S.walk=null;if(Object.keys(S.g.bots||{}).length)startWalk(0);else if(!S.silent)setTimeout(()=>say('Game on!'),300);
   S.legs=[{starter:0,visits:[],winner:null}];
   Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});
@@ -1468,7 +1472,7 @@ function settled(g){
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
-  CV.acc.n++;
+  CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
   if(LINK.role==='boardcam'){linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([{...sc,cam:1,bx:det.bx,by:det.by}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);
   const d=S.cur[S.cur.length-1];
@@ -1951,6 +1955,7 @@ function applyRemoteState(p){
 }
 function hostDart(d){
   if(S.screen!=='game'||!S.legs.length||leg().winner!=null||isBot(curP())||S.await||S.walk)return;
+  if(d.bx!=null)camCount('n');
   addDart(d.s,d.m);
   const x=S.cur[S.cur.length-1];if(x){x.cam=1;x.bx=d.bx;x.by=d.by;}
   CV.acc.n++;showFlash(label(d),d.m);render();
@@ -2049,7 +2054,8 @@ const ADM={ov:null,users:[],daily:[],q:'',f:'all',metric:'active',busy:false,err
 async function admLoad(){
   ADM.busy=true;ADM.err='';render();
   try{
-    const[a,b,c]=await Promise.all([CLOUD.sb.rpc('admin_overview'),CLOUD.sb.rpc('admin_users'),CLOUD.sb.rpc('admin_daily',{days:30})]);
+    const[a,b,c,d]=await Promise.all([CLOUD.sb.rpc('admin_overview'),CLOUD.sb.rpc('admin_users'),CLOUD.sb.rpc('admin_daily',{days:30}),CLOUD.sb.rpc('admin_accuracy',{days:30})]);
+    ADM.acc=(d&&d.data)||null;
     if(a.error||b.error)throw(a.error||b.error);
     ADM.ov=a.data;ADM.users=b.data||[];ADM.daily=(c&&c.data)||[];
   }catch(e){ADM.err='Couldn’t load the admin data: '+(e.message||e);}
@@ -2069,6 +2075,7 @@ function planCell(u){
   return {life:'<span class="pl life">Pro for life</span>',paid:'<span class="pl paid">Pro · paying</span>',trial:`<span class="pl trial">Pro trial · ${d} days left</span>`,
     soon:`<span class="pl soon">Pro trial · ${d} day${d===1?'':'s'} left</span>`,ended:'<span class="pl ended">Free</span>'}[k];
 }
+const accPct=(n,f)=>n?Math.round((n-f)/n*1000)/10:null;
 const ADM_FILTERS=[['all','All'],['trial','Pro trial'],['soon','Trial ends in 7 days'],['ended','Free'],['life','Pro for life'],['paid','Paying']];
 const ADM_METRICS=[['active','Active users'],['signups','Sign-ups'],['opens','App opens'],['installs','Installs']];
 function admChart(){
@@ -2083,7 +2090,7 @@ function admChart(){
   return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}" class="achart" role="img" aria-label="${ADM_METRICS.find(m=>m[0]===key)[1]} per day for the last 30 days, ${total} in total">${g}${bars}${lab}</svg></div>`;
 }
 function admCSV(){
-  const rows=[['Name','Username','Email','Joined','Last seen','Games','Plan','Pro trial ends','Note']].concat(ADM.users.map(u=>[u.display_name,u.username,u.email,u.joined,u.last_seen||'',u.games,{life:'Pro for life',paid:'Pro (paying)',trial:'Pro trial',soon:'Pro trial',ended:'Free'}[planKey(u)],u.trial_ends_at,u.note||'']));
+  const rows=[['Name','Username','Email','Joined','Last seen','Games','Camera darts','Corrected','Plan','Pro trial ends','Note']].concat(ADM.users.map(u=>[u.display_name,u.username,u.email,u.joined,u.last_seen||'',u.games,u.cam_darts||0,u.cam_fixed||0,{life:'Pro for life',paid:'Pro (paying)',trial:'Pro trial',soon:'Pro trial',ended:'Free'}[planKey(u)],u.trial_ends_at,u.note||'']));
   const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`darts-users-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
@@ -2106,17 +2113,17 @@ function viewAdmin(){
       ${kpi('Paying for Pro',o.paying,PAY_ON?'':'Payments not switched on yet')}
       ${kpi('Pro for life',o.lifetime)}
       ${kpi('App opens',o.opens_7d,'Last 7 days')}
-      ${kpi('Revenue a month',o.paying!=null?'£'+(o.paying*3.99).toFixed(2):'–','At £3.99 each')}
+      ${(()=>{const A=ADM.acc||{},p=accPct(+A.darts||0,+A.fixed||0);return kpi('Camera accuracy',p==null?'–':p+'%',A.darts?`${A.fixed} of ${A.darts} darts corrected, last 30 days`:'No camera darts yet');})()}
     </div>
     <section class="blk"><div class="bhead"><h3>Last 30 days</h3><div class="seg sm">${ADM_METRICS.map(([k,t])=>`<button data-a="admmetric" data-v="${k}" class="${ADM.metric===k?'on':''}">${t}</button>`).join('')}</div></div>${admChart()}</section>
     <section class="blk"><div class="bhead"><h3>Users</h3><div class="row tight"><button class="sm" data-a="admcsv">${ico('down')}Export CSV</button><button class="sm" data-a="admreload">${ADM.busy?'Loading…':'Refresh'}</button></div></div>
       <div class="filters">${ADM_FILTERS.map(([k,t])=>`<button data-a="admf" data-v="${k}" class="${ADM.f===k?'on':''}">${t}<span>${cnt[k]||0}</span></button>`).join('')}</div>
       <label class="searchbox">${ico('search')}<input id="admq" placeholder="Search by name, username or email" value="${esc(ADM.q)}" aria-label="Search users"></label>
       <div class="utable" role="table" aria-label="Users">
-        <div class="uhead" role="row"><span>User</span><span>Joined</span><span>Last seen</span><span>Games</span><span>Plan</span><span></span></div>
+        <div class="uhead" role="row"><span>User</span><span>Joined</span><span>Last seen</span><span>Games</span><span>Camera accuracy</span><span>Plan</span><span></span></div>
         ${list.map(u=>`<div class="urow" role="row">
           <div class="uname"><span class="avatar">${esc((u.display_name||u.username||'?')[0].toUpperCase())}</span><div><b>${esc(u.display_name||'–')}</b><small>@${esc(u.username||'?')} · ${esc(u.email||'')}</small>${u.note?`<small class="anote">${esc(u.note)}</small>`:''}</div></div>
-          <span class="ucell" data-l="Joined">${fmtD(u.joined)}</span><span class="ucell" data-l="Last seen">${ago(u.last_seen)}</span><span class="ucell" data-l="Games">${u.games}</span>
+          <span class="ucell" data-l="Joined">${fmtD(u.joined)}</span><span class="ucell" data-l="Last seen">${ago(u.last_seen)}</span><span class="ucell" data-l="Games">${u.games}</span><span class="ucell" data-l="Camera accuracy">${(()=>{const n=+u.cam_darts||0,f=+u.cam_fixed||0,p=accPct(n,f);return p==null?'<span class="dim">No camera darts</span>':`<b class="${p>=95?'good':p>=85?'ok':'bad'}">${p}%</b> <small>${f} fixed / ${n}</small>`;})()}</span>
           <span class="ucell">${planCell(u)}</span><span class="uact">${acts(u)}</span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
       </div>
     </section>
@@ -2465,6 +2472,7 @@ function breakdown(p){
   });
   return{segs,dbl,bands,legs,visits:S.legs.reduce((a,l)=>a+l.visits.filter(v=>v.p===p).length,0)};
 }
+function camCount(k){if(!S.legs||!S.legs.length)return;const p=curP(),C=S.camStat=S.camStat||{},x=C[p]=C[p]||{n:0,c:0};x[k]++;}
 function recordMatch(){
   const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
   const h=localHist(),now=new Date();
@@ -2473,7 +2481,7 @@ function recordMatch(){
     const st=stats(p),others=S.g.names.map((_,i)=>i).filter(i=>i!==p);
     const e={id:S.matchId+'_'+p,date:now.toISOString(),name:nm.trim(),opp:others.map(i=>S.g.names[i]).join(', '),
       oppBot:others.length===1&&isBot(others[0])?S.g.bots[others[0]]:null,won:others.length>0&&mw===p,done:mw>=0,lf:legsWon(p),la:others.length?Math.max(...others.map(legsWon)):0,
-      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,start:S.g.start,league:!!S.g.league,mode:S.g.training?'training':S.g.league?'league':others.some(isBot)?'bot':'friends',training:S.g.training||null,...breakdown(p)};
+      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,start:S.g.start,league:!!S.g.league,mode:S.g.training?'training':S.g.league?'league':others.some(isBot)?'bot':'friends',training:S.g.training||null,camD:(S.camStat&&S.camStat[p]&&S.camStat[p].n)||0,camF:(S.camStat&&S.camStat[p]&&S.camStat[p].c)||0,...breakdown(p)};
     const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.push(e);
   });
   store.set(HKEY,h.slice(-500));
@@ -3368,7 +3376,7 @@ app.addEventListener('click',e=>{
     case 'fixdart':case 'fixbull':case 'fixdel':{
       const k=S.fix,old=S.cur[k];
       if(old){
-        if(old.cam&&!old.fx)CV.acc.c++;
+        if(old.cam&&!old.fx){CV.acc.c++;camCount('c');}
         const smp=CV.samples.find(x=>x.id===old.sid);
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{

@@ -1025,7 +1025,7 @@ function homeNav(){
 function viewSetup(){
   const c=S.cfg,bot=c.vsBot;
   const list=bot?[c.friends[0]]:c.friends;
-  return `<div class="top"><div class="brand num"><i></i>Darts<small>Match setup</small></div></div>
+  return `<div class="top"><div class="brand num"><i></i>Darts<small>Match setup</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
     <div class="hero"><div><h2>Game on</h2><p>Play friends and family, or take on a bot from pub novice to world class.</p></div>${boardSvg}</div>
@@ -1531,7 +1531,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=`<div class="top"><div class="brand num"><i></i>Darts<small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   const turn=`<div class="turn" style="color:${PCOL[p]}">${esc(S.g.names[p])}’s turn to throw!</div>`;
   const match=`<div class="match">${S.g.first===1?'Single leg':'First to '+S.g.first+' legs'} · Leg ${S.legs.length}</div>`;
@@ -1642,6 +1642,7 @@ app.addEventListener('click',e=>{
     case 'first':S.cfg.first=+v;break;
     case 'go':startMatch();break;
     case 'nav':S.screen=v;break;
+    case 'fs':toggleFS();return;
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
     case 'caller':SND.caller=!SND.caller;store.set(SKEY,SND);if(!SND.caller)try{speechSynthesis.cancel()}catch(e){}else say('Caller on');break;
     case 'walkme':startWalk(1);break;
@@ -1709,6 +1710,13 @@ app.addEventListener('click',e=>{
     }
   }
   render();
+});
+function toggleFS(){
+  try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
+}
+document.addEventListener('fullscreenchange',()=>{if(S)render();});
+document.addEventListener('keydown',e=>{
+  if(e.key&&e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))toggleFS();
 });
 window.addEventListener('resize',()=>{if(S&&S.calib)drawCal();if(S&&S.screen==='stats')drawAvgChart();});
 
